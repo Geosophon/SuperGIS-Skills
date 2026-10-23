@@ -1,0 +1,73 @@
+# iClient-JavaScript/examples/mapboxgl/editor-wechat.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/mapboxgl/editor-wechat.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title data-i18n="resources.title_editorMBGL"></title>
+    <link rel="shortcut icon" type="image/x-icon" href="../img/favicon.ico" />
+    <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport" />
+    <script
+      type="text/javascript"
+      include="jquery,bootstrap,template,admin-lte,ace,i18n,theme"
+      src="../js/include-web.js"
+    ></script>
+    <link rel="stylesheet" href="../css/common.css" />
+    <link rel="stylesheet" href="../css/header.css" />
+    <link rel="stylesheet" href="../css/sideBar.css" />
+    <link rel="stylesheet" href="../css/editor.css" />
+    <script type="text/javascript" src="../js/utils.js"></script>
+    <style>
+      /* 删除头部和侧边栏 */
+      header {
+        display: none;
+      }
+      aside {
+        display: none;
+      }
+      .content-wrapper {
+        margin: 0px !important;
+      }
+      .ace_layer .ace_gutter-layer {
+        width: 40px !important;
+      }
+      .ace_gutter-cell {
+        padding-left: 0px;
+      }
+    </style>
+  </head>
+  <body class="hold-transition skin-blue sidebar-mini sidebar-collapse">
+    <!-- ./wrapper -->
+    <div class="wrapper"></div>
+    <script>
+      $('.wrapper').load('../template/editor.html', function() {
+        var navigation = {
+          nav: {
+            title: window.versionName,
+            path: '../../web/',
+            isLocal: window.isLocal
+          }
+        };
+        utils.loadTemplate('.icl-header', '../template/header.html', navigation);
+        $body = $('body');
+        $body.append("<script type='text/javascript' src='./config.js'><\/script>");
+        $body.append("<script type='text/javascript' src='../js/localization.js'><\/script>");
+        $body.append("<script type='text/javascript' src='../js/common.js'><\/script>");
+        $body.append("<script type='text/javascript' src='../js/sidebar.js'><\/script>");
+        $body.append("<script type='text/javascript' src='../js/editor.js'><\/script>");
+      });
+    </script>
+    <!-- ./wrapper end-->
+  </body>
+</html>
+```

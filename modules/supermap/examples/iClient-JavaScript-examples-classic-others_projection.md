@@ -1,0 +1,85 @@
+# iClient-JavaScript/examples/classic/others_projection.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/classic/others_projection.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <title data-i18n="resources.title_projection"></title>
+    <style type="text/css">
+        #mousePositionDiv {
+            position: absolute;
+            z-index: 99;
+            left: 50%;
+            top: 5%;
+            transform: translate(-50%, -50%);
+            max-width: 50%;
+            text-align: center;
+            font-family: Arial;
+            font-size: smaller;
+        }
+    </style>
+</head>
+<body style="margin: 0;overflow: hidden;background: #fff;">
+<div id='mousePositionDiv' class='smCustomControlMousePosition'></div>
+<div id="map" style="position: relative;height: 100%;"></div>
+<script type="text/javascript" include="bootstrap" src="../js/include-web.js"></script>
+<script type="text/javascript" exclude="iclient-classic" src="../../dist/classic/include-classic.js"></script>
+<script src='../data/changchundata.js'></script>
+<script type="text/javascript">
+    var map, layer, control,
+        host = window.isLocal ? window.server : "https://iserver.supermap.io",
+        url = host + "/iserver/services/map-china/rest/maps/China";
+
+    map = new SuperMap.Map("map", {
+        controls: [
+            new SuperMap.Control.LayerSwitcher(),
+            new SuperMap.Control.ScaleLine(),
+            new SuperMap.Control.Zoom(),
+            new SuperMap.Control.Navigation({
+                dragPanOptions: {
+                    enableKinetic: true
+                }
+            })], projection: "EPSG:3857"
+    });
+    control = new SuperMap.Control.MousePosition();
+
+    map.events.on({"mousemove": getMousePositionPx});
+
+    layer = new SuperMap.Layer.TiledDynamicRESTLayer("China", url, {
+        transparent: true, cacheEnabled: true
+    }, {maxResolution: "auto"});
+    layer.events.on({"layerInitialized": addLayer});
+
+    function addLayer() {
+        map.addLayer(layer);
+        map.setCenter(new SuperMap.LonLat(9733502.481499, 4614406.969325), 1);
+    }
+
+    function getMousePositionPx(evt) {
+        //获取鼠标坐标位置
+        var lonLat = map.getLonLatFromPixel(evt.xy);
+        if (!lonLat) {
+            return;
+        }
+        //坐标转换
+        lonLat.transform("EPSG:3857", "EPSG:4326");
+
+        var newHtml = resources.text_clientProjection + "<br>" + resources.text_mapProjection + "EPSG:3857 <br>" + resources.text_mousePosition + "EPSG:4326 <br>" + resources.text_mouseCoord +
+            lonLat.lon.toFixed(5) + " " +
+            lonLat.lat.toFixed(5);
+        document.getElementById("mousePositionDiv").innerHTML = newHtml;
+    }
+</script>
+</body>
+</html>
+```

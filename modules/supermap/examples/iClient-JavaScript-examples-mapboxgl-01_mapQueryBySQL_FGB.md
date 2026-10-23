@@ -1,0 +1,115 @@
+# iClient-JavaScript/examples/mapboxgl/01_mapQueryBySQL_FGB.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/mapboxgl/01_mapQueryBySQL_FGB.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_mapQueryBySQL_FGB"></title>
+    <style>
+      #toolbar {
+        position: absolute;
+        top: 50px;
+        right: 10px;
+        width: 240px;
+        text-align: center;
+        z-index: 1000;
+        border-radius: 4px;
+      }
+    </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="toolbar" class="panel panel-primary">
+  <div class='panel-heading'>
+      <h5 class='panel-title text-center' data-i18n="resources.title_queryBySQL"></h5></div>
+  <div class='panel-body content'>
+      <div class='panel'>
+        <div class='input-group'>
+          <span class='input-group-addon'>SQL</span>
+          <input min="0" class="form-control" id="sql" placeholder="SMID > 0" />
+        </div>
+      </div>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_query" onclick="query()"/>&nbsp;
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_input_value_clear" onclick="clearLayer()"/>
+  </div>
+</div>
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript" include="bootstrap" src="../js/include-web.js"></script>
+<script type="text/javascript" src="../../dist/mapboxgl/include-mapboxgl.js"></script>
+<script type="text/javascript">
+    var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+    var url = host + "/iserver/services/map-world/rest/maps/World";
+    var attribution = "<a href='https://www.mapbox.com/about/maps/' target='_blank'>© Mapbox </a>" +
+       "with <span>© <a href='https://iclient.supermap.io' target='_blank'>SuperMap iClient</a> | </span>" +
+       " Map Data <span>© <a href='http://support.supermap.com.cn/product/iServer.aspx' target='_blank'>SuperMap iServer</a></span> ";
+    var map = new mapboxgl.Map({
+        container: 'map',
+        renderWorldCopies: false,
+        style: {
+            "version": 8,
+            "sources": {
+                "raster-tiles": {
+                    "attribution": attribution,
+                    "type": "raster",
+                    "tiles": [host + '/iserver/services/maps/rest/maps/World/zxyTileImage.png?prjCoordSys='+encodeURIComponent('{"epsgCode":3857}')+'&z={z}&x={x}&y={y}'],
+                    "tileSize": 256,
+                },
+            },
+            "layers": [{
+                "id": "simple-tiles",
+                "type": "raster",
+                "source": "raster-tiles",
+                "minzoom": 0,
+                "maxzoom": 22
+            }],
+        },
+        center: [0, 0],
+        maxZoom: 18,
+        zoom: 2
+    });
+    map.addControl(new mapboxgl.supermap.LogoControl({ link: "https://iclient.supermap.io" }), 'bottom-right');
+    map.addControl(new mapboxgl.NavigationControl(), 'top-left');
+
+    function query() {
+        var sql = document.getElementById("sql").value || "SMID > 0";
+        var param = new mapboxgl.supermap.QueryBySQLParameters({
+            queryParams: {
+                name: "Countries@World.1",
+                attributeFilter: sql
+            }
+        });
+
+        queryService = new mapboxgl.supermap.QueryService(url).queryBySQL(param, 'FGB').then(function (serviceResult) {
+            var FGBLayer = new mapboxgl.supermap.FGBLayer({
+              url: serviceResult.result.newResourceLocation,
+              layerID: 'points',
+              strategy: 'all',
+              paint: {
+                'fill-color': '#FF3300' /* 填充的颜色 */,
+                'fill-opacity': 0.6 /* 透明度 */
+              }
+            });
+            clearLayer();
+            map.addLayer(FGBLayer);
+        });
+    }
+
+    function clearLayer() {
+      if (map.getLayer('points')) {
+        map.removeLayer('points');
+      }
+    }
+
+</script>
+</body>
+</html>
+```

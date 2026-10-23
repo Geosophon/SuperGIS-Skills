@@ -1,0 +1,137 @@
+# iClient-JavaScript/examples/maplibregl/02_getFeatureBySQL.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/maplibregl/02_getFeatureBySQL.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name='viewport' content='initial-scale=1,maximum-scale=1,user-scalable=no'/>
+    <title data-i18n="resources.title_getFeatureBySQL"></title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        #map {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 100%;
+        }
+
+        #toolbar {
+            position: absolute;
+            top: 50px;
+            right: 10px;
+            width: 240px;
+            text-align: center;
+            z-index: 1000;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+<div id="toolbar" class="panel panel-primary">
+  <div class='panel-heading'>
+      <h5 class='panel-title text-center' data-i18n="resources.title_getFeatureBySQL"></h5></div>
+  <div class='panel-body content'>
+      <div class='panel'>
+        <div class='input-group'>
+          <span class='input-group-addon'>SQL</span>
+          <input min="0" class="form-control" id="sql" placeholder="SMID = 234" />
+        </div>
+      </div>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_query" onclick="query()"/>&nbsp;
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_input_value_clear" onclick="clearFeatures()"/>
+  </div>
+</div>
+<div id="map"></div>
+<script type="text/javascript" include="bootstrap" src="../js/include-web.js"></script>
+<script type="text/javascript" src="../../dist/maplibregl/include-maplibregl.js"></script>
+<script>
+    var attribution = "<a href='https://maplibre.org/' target='_blank'>© MapLibre </a>" +
+        "with <span>© <a href='https://iclient.supermap.io' target='_blank'>SuperMap iClient</a> | </span>" +
+        " Map Data <span>© <a href='http://support.supermap.com.cn/product/iServer.aspx' target='_blank'>SuperMap iServer</a></span>";
+        var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+        var baseUrl = host + '/iserver/services/map-china/rest/maps/China/zxyTileImage.png?z={z}&x={x}&y={y}';
+        var dataUrl = host + "/iserver/services/data-world/rest/data";
+
+    var map = new maplibregl.Map({
+        container: 'map', //div id
+        style: {
+            "version": 8,
+            "sources": {
+                "raster-tiles": {
+                    "attribution": attribution,
+                    "type": "raster",
+                    "tiles": [baseUrl],
+                    "tileSize": 256
+                }
+            },
+            "layers": [{
+                "id": "simple-tiles",
+                "type": "raster",
+                "source": "raster-tiles",
+                "maxzoom": 18
+            }]
+        },
+        center: [110, 39],
+        zoom: 4
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'top-left');
+    map.addControl(new maplibregl.supermap.LogoControl({ link: "https://iclient.supermap.io" }), 'bottom-right');
+
+    function query() {
+        clearFeatures();
+        var sql = document.getElementById("sql").value || "SMID = 234";
+        var sqlParam = new maplibregl.supermap.GetFeaturesBySQLParameters({
+            queryParameter: {
+                name: "Countries@World",
+                attributeFilter: sql
+            },
+            datasetNames: ["World:Countries"]
+        });
+
+        new maplibregl.supermap.FeatureService(dataUrl).getFeaturesBySQL(sqlParam, function (serviceResult) {
+            map.addSource("queryDatas", {
+                "type": "geojson",
+                "data": serviceResult.result.features
+            });
+            map.addLayer({
+                "id": "queryDatas",
+                "type": "fill", /* fill类型一般用来表示一个面，一般较大 */
+                "source": "queryDatas",
+                "paint": {
+                    "fill-color": "#FF3300", /* 填充的颜色 */
+                    "fill-opacity": 0.6      /* 透明度 */
+                },
+            });
+            map.on('click', 'queryDatas', function (e) {
+                new maplibregl.Popup()
+                    .setLngLat(e.lngLat)
+                    .setHTML(e.features[0].properties.SMID + "<br>" + resources.text_country + "：" + e.features[0].properties.COUNTRY)
+                    .addTo(map);
+            });
+        });
+    }
+
+    function clearFeatures() {
+      if (map.getLayer('queryDatas')) {
+        map.removeLayer('queryDatas');
+        map.removeSource('queryDatas');
+      }
+    }
+</script>
+</body>
+</html>
+```

@@ -1,0 +1,91 @@
+# iClient-JavaScript/examples/openlayers/02_getFeatureByIDs.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/02_getFeatureByIDs.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_getFeatureByIDs"></title>
+    <style>
+      #toolbar {
+        position: absolute;
+        top: 50px;
+        right: 10px;
+        width: 240px;
+        text-align: center;
+        z-index: 1000;
+        border-radius: 4px;
+      }
+    </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%; position: absolute;top: 0;">
+<div id="toolbar" class="panel panel-primary">
+  <div class='panel-heading'>
+      <h5 class='panel-title text-center' data-i18n="resources.title_getFeatureByIDs"></h5></div>
+  <div class='panel-body content'>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_query" onclick="query()"/>&nbsp;
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_input_value_clear" onclick="clearFeatures()"/>
+  </div>
+</div>
+<div id="map" style="width: 100%;height:100%"></div>
+<script type="text/javascript" include="bootstrap" src="../js/include-web.js"></script>
+<script type="text/javascript" src="../../dist/ol/include-ol.js"></script>
+<script type="text/javascript">
+    var map, resultLayer,
+        baseUrl = (window.isLocal ? window.server : "https://iserver.supermap.io")+"/iserver/services/map-world/rest/maps/World",
+        url = (window.isLocal ? window.server : "https://iserver.supermap.io")+"/iserver/services/data-world/rest/data";
+    map = new ol.Map({
+        target: 'map',
+        // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+        controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+            .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+        view: new ol.View({
+            center: [100, 0],
+            zoom: 3,
+            projection: 'EPSG:4326',
+            multiWorld: true
+        })
+    });
+    var layer = new ol.layer.Tile({
+        source: new ol.source.TileSuperMapRest({
+            url: baseUrl,
+            wrapX: true
+        }),
+        projection: 'EPSG:4326'
+    });
+    map.addLayer(layer);
+
+    function query() {
+        clearFeatures();
+        var idsParam = new ol.supermap.GetFeaturesByIDsParameters({
+            IDs: [233, 234],
+            datasetNames: ["World:Countries"]
+        });
+        new ol.supermap.FeatureService(url).getFeaturesByIDs(idsParam).then(function (serviceResult) {
+            var vectorSource = new ol.source.Vector({
+                features: (new ol.format.GeoJSON()).readFeatures(serviceResult.result.features),
+                wrapX: false
+            });
+            resultLayer = new ol.layer.Vector({
+                source: vectorSource
+            });
+            map.addLayer(resultLayer);
+        });
+    }
+
+    function clearFeatures() {
+      map.removeLayer(resultLayer);
+    }
+</script>
+</body>
+</html>
+```

@@ -1,0 +1,122 @@
+# iClient-JavaScript/examples/mapboxgl/control_swipeBetweenMaps.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/mapboxgl/control_swipeBetweenMaps.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入 
+* mapbox-gl-compare (https://github.com/mapbox/mapbox-gl-compare)
+*********************************************************************-->
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <title data-i18n="resources.title_swipeBetweenMaps"></title>
+        <script type="text/javascript" src="../js/include-web.js"></script>
+        <script type="text/javascript" include="compare" src="../../dist/mapboxgl/include-mapboxgl.js"></script>
+        <style>
+            body {
+                margin: 0;
+                overflow: hidden;
+                background: #fff;
+                width: 100%;
+                height: 100%;
+                position: absolute;
+                top: 0;
+            }
+            body * {
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                -moz-user-select: none;
+                -ms-user-select: none;
+                user-select: none;
+            }
+            .map {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                width: 100%;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="wrapper">
+            <div id="before" class="map"></div>
+            <div id="after" class="map"></div>
+            <div class="controls"></div>
+        </div>
+        <script type="text/javascript">
+            var host = window.isLocal ? window.server : 'https://iserver.supermap.io',
+                chinaUrl = host + '/iserver/services/map-china/rest/maps/China/zxyTileImage.png?z={z}&x={x}&y={y}',
+                chinaDarkUrl =
+                    host + '/iserver/services/map-china/rest/maps/ChinaDark/zxyTileImage.png?z={z}&x={x}&y={y}',
+                attribution =
+                    "<a href='https://www.mapbox.com/about/maps/' target='_blank'>© Mapbox </a>" +
+                    " with <span>© <a href='https://iclient.supermap.io' target='_blank'>SuperMap iClient</a> | </span>" +
+                    " Map Data <span>© <a href='http://support.supermap.com.cn/product/iServer.aspx' target='_blank'>SuperMap iServer</a></span> ";
+            var beforeMap = new mapboxgl.Map({
+                container: 'before',
+                style: {
+                    version: 8,
+                    sources: {
+                        'raster-tiles': {
+                            attribution: attribution,
+                            type: 'raster',
+                            tiles: [chinaUrl],
+                            tileSize: 256
+                        }
+                    },
+                    layers: [
+                        {
+                            id: 'before',
+                            type: 'raster',
+                            source: 'raster-tiles',
+                            minzoom: 0,
+                            maxzoom: 22
+                        }
+                    ]
+                },
+                center: [115, 39],
+                zoom: 4
+            });
+
+            beforeMap.addControl(new mapboxgl.supermap.LogoControl({ link: "https://iclient.supermap.io" }), 'bottom-right');
+            beforeMap.addControl(new mapboxgl.NavigationControl(), 'top-left');
+            var afterMap = new mapboxgl.Map({
+                container: 'after',
+                style: {
+                    version: 8,
+                    sources: {
+                        'raster-tiles': {
+                            type: 'raster',
+                            tiles: [chinaDarkUrl],
+                            tileSize: 256
+                        }
+                    },
+                    layers: [
+                        {
+                            id: 'after',
+                            type: 'raster',
+                            source: 'raster-tiles',
+                            minzoom: 0,
+                            maxzoom: 22
+                        }
+                    ]
+                },
+                center: [115, 39],
+                zoom: 5
+            });
+
+            //mapbox 卷帘（对比）控件, mapbox-gl-compare v0.3.0版本，新增container属性
+            var map = new mapboxgl.Compare(beforeMap, afterMap, '#wrapper');
+        </script>
+    </body>
+</html>
+```

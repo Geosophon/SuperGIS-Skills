@@ -1,0 +1,193 @@
+# iClient-JavaScript/examples/openlayers/05_findMTSPPathsService.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/05_findMTSPPathsService.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_findMTSPPathsServiceLogistics"></title>
+    <style>
+      #toolbar {
+        position: absolute;
+        top: 50px;
+        right: 10px;
+        text-align: center;
+        z-index: 1000;
+        border-radius: 4px;
+      }
+  </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%; position: absolute;top: 0;">
+<div id="toolbar" class="panel panel-primary">
+  <div class='panel-heading'>
+      <h5 class='panel-title text-center' data-i18n="resources.text_findMTSPPaths"></h5></div>
+  <div class='panel-body content'>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_target" onclick="selectPoints()"/>&nbsp;
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_input_value_submit" onclick="findMTSPPathsProcess()"/>&nbsp;
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_input_value_clear" onclick="clearElements(true)"/>
+  </div>
+</div>
+<div id="map" style="width: 100%;height:100%"></div>
+<script type="text/javascript" include="bootstrap-css" src="../js/include-web.js"></script>
+<script type="text/javascript" src="../../dist/ol/include-ol.js"></script>
+<script type="text/javascript">
+    var map, options, draw, source, pathLayerArray = [], nodeArray = [],
+        baseUrl = (window.isLocal ? window.server : "https://iserver.supermap.io")+"/iserver/services/map-changchun/rest/maps/长春市区图",
+        serviceUrl = (window.isLocal ? window.server : "https://iserver.supermap.io")+"/iserver/services/transportationanalyst-sample/rest/networkanalyst/RoadNet@Changchun";
+    var extent = [48.4, -7668.25, 8958.85, -55.58];
+    var projection = new ol.proj.Projection({
+        code:'',
+        extent: extent,
+        units: 'm'
+    });
+    new ol.supermap.MapService(baseUrl).getMapInfo(function (serviceResult) {
+        var mapJSONObj = serviceResult.result;
+        map = new ol.Map({
+            target: 'map',
+            // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+            controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+                .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+            view: new ol.View({
+                center: [5000, -3700],
+                zoom: 2,
+                projection: projection,
+                multiWorld: true
+            })
+        });
+        options = ol.source.TileSuperMapRest.optionsFromMapJSON(baseUrl, mapJSONObj);
+        var layer = new ol.layer.Tile({
+            source: new ol.source.TileSuperMapRest(options)
+        });
+        source = new ol.source.Vector();
+        var vectorLayer = new ol.layer.Vector({
+            source: source
+        });
+        map.addLayer(layer);
+        map.addLayer(vectorLayer);
+        init();
+    });
+
+    function init() {
+        //添加配送点
+        var facilityPoint1 = new ol.geom.Point([6000, -5500]);
+        var facilityPoint2 = new ol.geom.Point([5500, -2500]);
+        var facilityPoint3 = new ol.geom.Point([2500, -3500]);
+        var facilityFeature1 = new ol.Feature(facilityPoint1);
+        var facilityFeature2 = new ol.Feature(facilityPoint2);
+        var facilityFeature3 = new ol.Feature(facilityPoint3);
+        var iconStyle_facility = new ol.style.Style({
+            image: new ol.style.Icon(({
+                src: '../img/marker-gold.png'
+            }))
+        });
+        facilityFeature1.setStyle(iconStyle_facility);
+        facilityFeature2.setStyle(iconStyle_facility);
+        facilityFeature3.setStyle(iconStyle_facility);
+        var facilitySource = new ol.source.Vector({
+            features: [facilityFeature1, facilityFeature2, facilityFeature3]
+        });
+        var facilityLayer = new ol.layer.Vector({
+            source: facilitySource
+        });
+        map.addLayer(facilityLayer);
+    }
+
+    function selectPoints() {
+      clearElements(true);
+      //添加配送目的地
+      draw = new ol.interaction.Draw({
+        source: source,
+        type: 'Point'
+      });
+      draw.on('drawend', function(e) {
+        var feature = e.feature;
+        if (feature) {
+          // 设置点的样式
+          var iconStyle = new ol.style.Style({
+            image: new ol.style.Icon({
+              src: '../img/marker.png'
+            }),
+          });
+          feature.setStyle(iconStyle);
+          nodeArray.push(feature.getGeometry());
+        }
+      });
+      map.addInteraction(draw);
+    }
+
+    function findMTSPPathsProcess() {
+        if (!nodeArray.length) {
+          return widgets.alert.showAlert(resources.msg_destination, false);
+        }
+        clearElements();
+
+        //创建多旅行商分析参数实例
+        var resultSetting = new ol.supermap.TransportationAnalystResultSetting({
+            returnEdgeFeatures: true,
+            returnEdgeGeometry: true,
+            returnEdgeIDs: true,
+            returnNodeFeatures: true,
+            returnNodeGeometry: true,
+            returnNodeIDs: true,
+            returnPathGuides: true,
+            returnRoutes: true
+        });
+        var analystParameter = new ol.supermap.TransportationAnalystParameter({
+            resultSetting: resultSetting,
+            weightFieldName: "length"  //"length"或者"time"
+        });
+        var findMTSPPathsParameter = new ol.supermap.FindMTSPPathsParameters({
+            centers: [new ol.geom.Point([6000, -5500]), new ol.geom.Point([5500, -2500]), new ol.geom.Point([2500, -3500])],
+            isAnalyzeById: false,
+            nodes: nodeArray,
+            hasLeastTotalCost: true,
+            parameter: analystParameter
+        });
+        //进行查找
+        new ol.supermap.NetworkAnalystService(serviceUrl).findMTSPPaths(findMTSPPathsParameter, function (serviceResult) {
+            serviceResult.result.pathList.map(function (result) {
+                var vectorSource = new ol.source.Vector({
+                    features: (new ol.format.GeoJSON()).readFeatures(result.route)
+                });
+                var pathLayer = new ol.layer.Vector({
+                    source: vectorSource,
+                    style: new ol.style.Style({
+                        stroke: new ol.style.Stroke({
+                            color: 'rgba(100, 100, 225, 10)',
+                            width: 3
+                        }),
+                        fill: new ol.style.Fill({
+                            color: 'rgba(0, 0, 255, 0.1)'
+                        })
+                    })
+                });
+                map.addLayer(pathLayer);
+                pathLayerArray.push(pathLayer);
+            });
+        });
+    }
+
+    function clearElements(clear) {
+      draw && map.removeInteraction(draw);
+      pathLayerArray.forEach(function(layer) {
+        map.removeLayer(layer);
+      });
+      pathLayerArray = [];
+      if (clear) {
+        nodeArray = [];
+        source.clear();
+      }
+    }
+</script>
+</body>
+</html>
+```

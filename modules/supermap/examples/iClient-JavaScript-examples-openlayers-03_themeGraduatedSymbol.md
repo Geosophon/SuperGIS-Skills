@@ -1,0 +1,88 @@
+# iClient-JavaScript/examples/openlayers/03_themeGraduatedSymbol.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/03_themeGraduatedSymbol.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.text_graduatedSymbol"></title>
+    <script type="text/javascript" src="../js/include-web.js"></script>
+    <script type="text/javascript" src="../../dist/ol/include-ol.js"></script>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%; position: absolute;top: 0;">
+<div id="map" style="width: 100%;height:100%"></div>      
+<script type="text/javascript">
+    var map, themeLayer, options,
+        url = (window.isLocal ? window.server : "https://iserver.supermap.io")+"/iserver/services/map-china/rest/maps/China";
+    var mapService = new ol.supermap.MapService(url);
+    mapService.getMapInfo().then(function (serviceResult) {
+        var mapJSONObj = serviceResult.result;
+        map = new ol.Map({
+            target: 'map',
+            // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+            controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+                .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+            view: new ol.View({
+                center: [12406035, 4304933],
+                zoom: 4,
+                projection: "EPSG:3857",
+                multiWorld: true
+            })
+        });
+        options = ol.source.TileSuperMapRest.optionsFromMapJSON(url, mapJSONObj);
+        var layer = new ol.layer.Tile({
+            source: new ol.source.TileSuperMapRest(options)
+        });
+        map.addLayer(layer);
+        createTheme();
+    });
+
+    function createTheme() {
+        var themeGraduatedSymbol = new ol.supermap.ThemeGraduatedSymbol({
+            expression: "SMAREA",
+            baseValue: 3000000000000,
+            graduatedMode: ol.supermap.GraduatedMode.CONSTANT,
+            style: new ol.supermap.ThemeGraduatedSymbolStyle({
+                positiveStyle: new ol.supermap.ServerStyle({
+                    markerSize: 50,
+                    markerSymbolID: 0,
+                    lineColor: new ol.supermap.ServerColor(255, 165, 0),
+                    fillBackColor: new ol.supermap.ServerColor(255, 0, 0)
+                })
+            })
+        });
+        var themeParameters = new ol.supermap.ThemeParameters({
+            themes: [themeGraduatedSymbol],
+            datasetNames: ["Province_R"],
+            dataSourceNames: ["China"]
+        });
+        new ol.supermap.ThemeService(url).getThemeInfo(themeParameters).then(function (serviceResult) {
+            var result = serviceResult.result;
+            if (result && result.newResourceID) {
+                themeLayer = new ol.layer.Tile({
+                    source: new ol.source.TileSuperMapRest({
+                        url: url,
+                        noWrap: true,
+                        cacheEnabled: false,
+                        transparent: true,
+                        layersID: result.newResourceID,
+                        transparent: true
+                    })
+                });
+                map.addLayer(themeLayer);
+            }
+        });
+    }
+</script>
+</body>
+</html>
+```

@@ -1,0 +1,115 @@
+# iClient-JavaScript/examples/maplibregl/02_getFeatureByBuffer.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/maplibregl/02_getFeatureByBuffer.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title data-i18n="resources.title_getFeatureByBuffer"></title>
+  <script type="text/javascript" include="bootstrap-css" src="../js/include-web.js"></script>
+  <script type="text/javascript" src="../../dist/maplibregl/include-maplibregl.js"></script>
+  <style>
+    .maplibregl-popup-close-button {
+      outline: none;
+    }
+  </style>
+</head>
+
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+  <div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+  <script>
+    var map, queryBufferGeometry,
+      baseUrl = (window.isLocal ? window.server : "https://iserver.supermap.io") + "/iserver/services/map-world/rest/maps/World",
+      mapUrl = baseUrl + "/zxyTileImage.png?z={z}&x={x}&y={y}",
+      dataUrl = (window.isLocal ? window.server : "https://iserver.supermap.io") + "/iserver/services/data-world/rest/data";
+    var attribution = "<a href='https://maplibre.org/' target='_blank'>© MapLibre </a>" +
+      " with <span>© <a href='https://iclient.supermap.io' target='_blank'>SuperMap iClient</a> | </span>" +
+      " Map Data <span>© <a href='http://support.supermap.com.cn/product/iServer.aspx' target='_blank'>SuperMap iServer</a></span> ";
+
+    map = new maplibregl.Map({
+      container: 'map',
+      style: {
+        "version": 8,
+        "sources": {
+          "raster-tiles": {
+            "attribution": attribution,
+            "type": "raster",
+            "tiles": [mapUrl],
+            "tileSize": 256
+          }
+        },
+        "layers": [{
+          "id": "simple-tiles",
+          "type": "raster",
+          "source": "raster-tiles",
+        }]
+      },
+      center: [0, 0],
+      zoom: 2
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'top-left');
+    map.addControl(new maplibregl.supermap.LogoControl({ link: "https://iclient.supermap.io" }), 'bottom-right');
+
+    map.on("load", function () {
+      queryBufferGeometry = {
+        "type": "Polygon",
+        "coordinates": [[[-20, 20], [-20, -20], [20, -20], [20, 20], [-20, 20]]]
+      };
+      map.addLayer({
+        "id": "queryPolygon",
+        "type": "fill",
+        "source": {
+          "type": "geojson",
+          "data": {
+            "type": "Feature",
+            "geometry": queryBufferGeometry
+          }
+        },
+        "paint": {
+          "fill-color": "rgba(0, 0, 255, 0.1)",
+          'fill-outline-color': "red",
+        },
+      });
+
+      query();
+    });
+
+    function query() {
+      var bufferParam = new maplibregl.supermap.GetFeaturesByBufferParameters({
+        datasetNames: ["World:Capitals"],
+        bufferDistance: 30,
+        geometry: queryBufferGeometry
+      });
+      new maplibregl.Popup().setText(resources.text_bufferDistance + ' = 30').setLngLat([0, 0]).addTo(map);
+      new maplibregl.supermap.FeatureService(dataUrl).getFeaturesByBuffer(bufferParam).then(function (serviceResult) {
+        map.addSource("queryDatas", {
+          "type": "geojson",
+          "data": serviceResult.result.features
+        });
+        map.addLayer({
+          "id": "queryDatas",
+          "type": "circle",
+          "source": "queryDatas",
+          "paint": {
+            "circle-radius": 6, /* 圆的直径，单位像素 */
+            "circle-color": "blue", /* 圆的颜色 */
+            "circle-opacity": 0.5  /* 圆的颜色 */
+          },
+        });
+      });
+    }
+  </script>
+</body>
+
+</html>
+```

@@ -1,0 +1,317 @@
+# iClient-JavaScript/examples/openlayers/echartsPie.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/echartsPie.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入
+* Echarts (https://github.com/apache/echarts)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_GraphPie"></title>
+    <script type="text/javascript" src="../js/include-web.js"></script>
+    <script type="text/javascript" include="echarts" src="../../dist/ol/include-ol.js"></script>
+</head>
+
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%; position: absolute;top: 0;">
+    <div id="map" class='map' style="margin:0 auto;width: 100%;height: 100%;"></div>
+    <div id="popup"></div>
+    <script type="text/javascript">
+        var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+        var resultLayer;
+        var map = new ol.Map({
+            target: 'map',
+            // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+            controls: ol.control.defaults.defaults({
+                    attributionOptions: {
+                        collapsed: false
+                    }
+                })
+                .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+            view: new ol.View({
+                center: [105.2, 31.6],
+                zoom: 5,
+                projection: 'EPSG:4326',
+                multiWorld: true
+            }),
+            layers: [new ol.layer.Tile({
+                source: new ol.source.TileSuperMapRest({
+                    url: host + "/iserver/services/map-world/rest/maps/世界地图_Gray",
+                }),
+                projection: 'EPSG:4326'
+            })]
+        });
+        var popup = new ol.Overlay({
+            element: document.getElementById('popup'),
+            offset: [5, 5]
+        });
+        map.addOverlay(popup);
+        var categoryDataMap = {
+            "北京市": [{
+                    value: 335,
+                    name: resources.text_class + 'A'
+                },
+                {
+                    value: 679,
+                    name: resources.text_class + 'B'
+                },
+                {
+                    value: 1299,
+                    name: resources.text_class + 'C'
+                }
+            ],
+            "广州市": [{
+                    value: 117,
+                    name: resources.text_class + 'A'
+                },
+                {
+                    value: 1267,
+                    name: resources.text_class + 'B'
+                },
+                {
+                    value: 1048,
+                    name: resources.text_class + 'C'
+                }
+            ],
+            "上海市": [{
+                    value: 475,
+                    name: resources.text_class + 'A'
+                },
+                {
+                    value: 1450,
+                    name: resources.text_class + 'B'
+                },
+                {
+                    value: 875,
+                    name: resources.text_class + 'C'
+                }
+            ]
+        }
+        var dataMap = {
+            "北京市": [{
+                    value: 335,
+                    name: resources.text_commodity + 'A'
+                },
+                {
+                    value: 310,
+                    name: resources.text_commodity + 'B'
+                },
+                {
+                    value: 234,
+                    name: resources.text_commodity + 'C'
+                },
+                {
+                    value: 135,
+                    name: resources.text_commodity + 'D'
+                },
+                {
+                    value: 1048,
+                    name: resources.text_commodity + 'E'
+                },
+                {
+                    value: 251,
+                    name: resources.text_commodity + 'F'
+                }
+            ],
+            "广州市": [{
+                    value: 117,
+                    name: resources.text_commodity + 'A'
+                },
+                {
+                    value: 284,
+                    name: resources.text_commodity + 'B'
+                },
+                {
+                    value: 768,
+                    name: resources.text_commodity + 'C'
+                },
+                {
+                    value: 215,
+                    name: resources.text_commodity + 'D'
+                },
+                {
+                    value: 901,
+                    name: resources.text_commodity + 'E'
+                },
+                {
+                    value: 148,
+                    name: resources.text_commodity + 'F'
+                }
+            ],
+            "上海市": [{
+                    value: 475,
+                    name: resources.text_commodity + 'A'
+                },
+                {
+                    value: 29,
+                    name: resources.text_commodity + 'B'
+                },
+                {
+                    value: 430,
+                    name: resources.text_commodity + 'C'
+                },
+                {
+                    value: 981,
+                    name: resources.text_commodity + 'D'
+                },
+                {
+                    value: 732,
+                    name: resources.text_commodity + 'E'
+                },
+                {
+                    value: 143,
+                    name: resources.text_commodity + 'F'
+                }
+            ]
+        }
+        var option = {
+            title: {
+                text: resources.text_beijingCommoditySales,
+                subtext: resources.text_fictitiouData,
+                textStyle: {
+                    color: '#fff',
+                    fontSize: 16
+                }
+            },
+            backgroundColor: '#404a59',
+            tooltip: {
+                trigger: 'item',
+                formatter: "{a} <br/>{b}: {c} ({d}%)"
+            },
+            legend: {
+                orient: 'vertical',
+                x: 'right',
+                y: 'bottom',
+                textStyle: {
+                    color: '#fff',
+                    fontSize: 12
+                },
+                data: [resources.text_commodity + 'A', resources.text_commodity + 'B', resources.text_commodity +
+                    'C', resources.text_commodity + 'D', resources.text_commodity + 'E', resources.text_commodity +
+                    'F'
+                ]
+            },
+            series: [{
+                    name: resources.text_commodityClass,
+                    type: 'pie',
+                    selectedMode: 'single',
+                    radius: [0, '30%'],
+
+                    label: {
+                        normal: {
+                            position: 'inner'
+                        }
+                    },
+                    labelLine: {
+                        normal: {
+                            show: false
+                        }
+                    },
+                    data: categoryDataMap['北京市']
+                },
+                {
+                    name: resources.text_commodity,
+                    type: 'pie',
+                    radius: ['40%', '55%'],
+                    data: dataMap['北京市']
+                }
+            ]
+        };
+        var chart = echarts.init(document.createElement('div'), '', {
+            width: 500,
+            height: 300
+        });
+        chart.setOption(option);
+        query();
+
+        function query() {
+            clearLayer();
+            var queryService = new ol.supermap.QueryService(host + "/iserver/services/map-china/rest/maps/China");
+            var param = new ol.supermap.QueryBySQLParameters({
+                queryParams: [{
+                    name: "ProvinceCapital_P@China",
+                    attributeFilter: "NAME = '广州市' or NAME = '上海市'"
+                }, {
+                    name: "Capital_P@China",
+                    attributeFilter: "Name = '北京市'"
+                }]
+            });
+            queryService.queryBySQL(param, function (serviceResult) {
+                var features = [];
+                for (var i = 0; i < serviceResult.result.recordsets.length; i++) {
+                    var temp = (new ol.format.GeoJSON()).readFeatures(serviceResult.result.recordsets[i].features, {
+                        dataProjection: 'EPSG:3857',
+                        featureProjection: 'EPSG:4326'
+                    });
+                    temp.forEach(function(feature, idx) {
+                      feature.setId('feature_' + i + '_' + idx);
+                    });
+                    features = features.concat(temp);
+                }
+                resultLayer = new ol.layer.Vector({
+                    source: new ol.source.Vector({
+                        wrapX: false,
+                        features: features
+                    })
+                });
+                map.addLayer(resultLayer);
+                var select = new ol.interaction.Select();
+                map.addInteraction(select);
+                select.on('select', function (e) {
+                    if (this.getFeatures().getLength() > 0) {
+                        const props = this.getFeatures().item(0).getProperties();
+                        var city = props.NAME || props.Name;
+                        var data1 = [];
+                        var data2 = [];
+                        for (var i = 0; i < 7; i++) {
+                            var data = Math.random().toFixed(2);
+                            data1.push(data);
+                            data2.push(data * (Math.random() + 1.5));
+
+                        }
+                        chart.setOption({
+                            title: {
+                                text: city + resources.text_commoditySales,
+                            },
+                            series: [{
+                                    name: resources.text_commodityClass,
+                                    data: categoryDataMap[city]
+                                },
+                                {
+                                    name: resources.text_commodity,
+                                    data: dataMap[city]
+                                }
+                            ]
+                        });
+                        popup.setElement(chart.getDom());
+                        var coordinate = e.mapBrowserEvent.coordinate;
+                        popup.setPosition(coordinate);
+                    } else {
+                        popup.setPosition(undefined);
+                    }
+                    map.getView().setCenter(e.mapBrowserEvent.coordinate);
+                });
+            });
+        }
+
+        function clearLayer() {
+            if (resultLayer) {
+                map.removeLayer(resultLayer);
+            }
+        }
+    </script>
+</body>
+
+</html>
+```

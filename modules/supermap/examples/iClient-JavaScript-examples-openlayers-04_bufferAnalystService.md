@@ -1,0 +1,115 @@
+# iClient-JavaScript/examples/openlayers/04_bufferAnalystService.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/04_bufferAnalystService.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_bufferAnalystService"></title>
+    <script type="text/javascript" src="../js/include-web.js"></script>
+    <script type="text/javascript" src="../../dist/ol/include-ol.js"></script>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%; position: absolute;top: 0;">
+<div id="map" style="width: 100%;height:100%"></div>
+<script type="text/javascript">
+    var map, roadLine,
+        baseUrl = (window.isLocal ? window.server : "https://iserver.supermap.io")+"/iserver/services/map-changchun/rest/maps/长春市区图",
+        serviceUrl = (window.isLocal ? window.server : "https://iserver.supermap.io")+"/iserver/services/spatialanalyst-changchun/restjsr/spatialanalyst";
+    var extent = [48.4, -7668.25, 8958.85, -55.58];
+    var projection = new ol.proj.Projection({
+        code:'',
+        extent: extent,
+        units: 'm'
+    });
+
+    new ol.supermap.MapService(baseUrl).getMapInfo().then(function (serviceResult) {
+        var mapJSONObj = serviceResult.result;
+        map = new ol.Map({
+            target: 'map',
+            // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+            controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+                .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+            view: new ol.View({
+                center: [5105, -3375],
+                zoom: 6,
+                projection: projection,
+                multiWorld: true
+            })
+        });
+        var layer = new ol.layer.Tile({
+            source: new ol.source.TileSuperMapRest(ol.source.TileSuperMapRest.optionsFromMapJSON(baseUrl, mapJSONObj))
+        });
+        map.addLayer(layer);
+
+        roadLine = new ol.geom.LineString([
+            [5305.19551436013, -3376.9669111768926],
+            [5075.3145648369318, -3378.0037556404409],
+            [5006.0235999418364, -3358.8890067038628],
+            [4960.9674060199022, -3349.3316322355736],
+            [4933.319287022352, -3337.3849141502124]
+        ]);
+
+        var vectorSource = new ol.source.Vector({
+            features: [new ol.Feature(roadLine)]
+        });
+        var vectorLayer = new ol.layer.Vector({
+            source: vectorSource,
+            style: new ol.style.Style({
+                stroke: new ol.style.Stroke({
+                    color: 'blue',
+                    width: 3
+                }),
+                fill: new ol.style.Fill({
+                    color: 'rgba(0, 0, 255, 0.1)'
+                })
+            })
+        });
+        map.addLayer(vectorLayer);
+        bufferAnalystProcess();
+    });
+
+    function bufferAnalystProcess() {
+        var dsBufferAnalystParameters = new ol.supermap.DatasetBufferAnalystParameters({
+            dataset: "RoadLine2@Changchun",
+            filterQueryParameter: new ol.supermap.FilterParameter({
+                attributeFilter: "NAME='团结路'"
+            }),
+            bufferSetting: new ol.supermap.BufferSetting({
+                endType: ol.supermap.BufferEndType.ROUND,
+                leftDistance: {value: 10},
+                rightDistance: {value: 10},
+                semicircleLineSegment: 10
+            })
+        });
+        new ol.supermap.SpatialAnalystService(serviceUrl).bufferAnalysis(dsBufferAnalystParameters).then(function (serviceResult) {
+            var vectorSource = new ol.source.Vector({
+                features: (new ol.format.GeoJSON()).readFeatures(serviceResult.result.recordset.features)
+            });
+            var resultLayer = new ol.layer.Vector({
+                source: vectorSource,
+                style: new ol.style.Style({
+                    stroke: new ol.style.Stroke({
+                        color: 'red',
+                        width: 1
+                    }),
+                    fill: new ol.style.Fill({
+                        color: 'rgba(255, 0, 0, 0.1)'
+                    })
+                })
+            });
+            map.addLayer(resultLayer);
+        });
+    }
+</script>
+</body>
+</html>
+```

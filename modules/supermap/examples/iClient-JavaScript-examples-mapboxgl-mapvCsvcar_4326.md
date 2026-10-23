@@ -1,0 +1,103 @@
+# iClient-JavaScript/examples/mapboxgl/mapvCsvcar_4326.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/mapboxgl/mapvCsvcar_4326.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入 
+* Mapv (https://github.com/huiyan-fe/mapv)
+* mapbox-gl-enhance (https://iclient.supermap.io/web/libs/mapbox-gl-js-enhance/1.12.1-13/mapbox-gl-enhance.js)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset='utf-8' />
+    <meta name='viewport' content='initial-scale=1,maximum-scale=1,user-scalable=no' />
+    <script type="text/javascript" include="jquery" src="../js/include-web.js"></script>
+    <title data-i18n="resources.title_mapvCsvcarWGS84"></title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+        }
+
+        #map {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+    <div id='map'></div>
+    <script type="text/javascript" include='mapbox-gl-enhance,mapv' src="../../dist/mapboxgl/include-mapboxgl.js"></script>
+
+    <script type="text/javascript">
+        var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+        var map = new mapboxgl.Map({
+            container: 'map',
+            style: {
+                "version": 8,
+                "sources": {
+                    "raster-tiles": {
+                        "type": "raster",
+                        "tiles": [host + '/iserver/services/map-world/rest/maps/World'],
+                        "rasterSource":"iserver",
+                        "tileSize": 256
+                    }
+                },
+
+                "layers": [{
+                    "id": "simple-tiles",
+                    "type": "raster",
+                    "source": "raster-tiles",
+                    "minzoom": 0,
+                    "maxzoom": 22
+                }]
+            },
+            crs: mapboxgl.CRS.EPSG4326,
+            center: [106.563777, 29.578285],
+            zoom: 11
+        });
+        map.on('load', function () {
+            $.get('../data/car.csv', function (csvstr) {
+                var dataSet = mapv.csv.getDataSet(csvstr);
+                for (var i = 0; i < dataSet._data.length; i++) {
+                    var item = dataSet._data[i];
+                    for (var j = 0; j < item.geometry.coordinates.length; j++) {
+                        dataSet._data[i].geometry.coordinates[j] = item.geometry.coordinates[j];
+                        dataSet._data[i].geometry.coordinates[j] = dataSet._data[i].geometry.coordinates[j];
+                    }
+                }
+                var options = {
+                    strokeStyle: 'rgba(50, 50, 255, 0.8)',
+                    lineWidth: 0.05,
+                    globalCompositeOperation: 'lighter',
+                    draw: 'simple'
+                };
+                new mapboxgl.supermap.MapvLayer(map, dataSet, options);
+            });
+            setTimeout(function () {
+                new mapboxgl.Popup({ closeOnClick: false })
+                    .setLngLat(map.getCenter())
+                    .setHTML(resources.text_iClient)
+                    .addTo(map);
+            }, 1000)
+        });
+
+    </script>
+
+</body>
+
+</html>
+```

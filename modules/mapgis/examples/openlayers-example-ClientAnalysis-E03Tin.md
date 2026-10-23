@@ -1,0 +1,151 @@
+# openlayers/example/ClientAnalysis/E03Tin.htm
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/MapGIS/WebClient-Samples/public/static/modules/openlayers/example/ClientAnalysis/E03Tin.htm`
+
+## 页面
+
+```html
+<!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset='utf-8' />
+  <title>Measure distances</title>
+  <meta name='viewport' content='initial-scale=1,maximum-scale=1,user-scalable=no' />
+  <script include="turf,jquery" src="./static/libs/include-openlayers-local.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+    }
+
+    #map {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id='map'></div>
+
+  <script>
+    var map = new ol.Map({
+      //地图容器div的ID
+      target: 'map',
+      //地图容器中加载的图层
+      layers: [],
+      //地图视图设置
+      view: new ol.View({
+        //地图初始中心点
+        center: ol.proj.fromLonLat([114.289398, 30.59418345]),
+        //地图初始显示级别
+        zoom: 8,
+        //最小级别
+        minZoom: 1,
+        //最大级别
+        maxZoom: 20
+      })
+    });
+    var geojson;
+
+    initMap();
+    loadData();
+
+    function initMap() {
+      map.addLayer(new ol.layer.Tile({
+             source: new ol.source.TileImage({
+                url:'http://wprd0{1-4}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&style=7&x={x}&y={y}&z={z}'
+            })
+      }));
+    }
+
+    function loadData() {
+      $.getJSON('./static/data/client-analysis/point.json', function (data) {
+        convertDataToGeoJson(data);
+        updateView(geojson);
+      });
+    }
+
+    function convertDataToGeoJson(origindata) {
+      var points = origindata;
+      geojson = turf.tin(points);
+    }
+
+    function updateView(origindata) {
+      let styles = {
+        'Point': new ol.style.Style({
+          color: 'green',
+          width: 1
+        }),
+        'LineString': new ol.style.Style({
+          stroke: new ol.style.Stroke({
+            color: 'green',
+            width: 1
+          })
+        }),
+        'MultiLineString': new ol.style.Style({
+          stroke: new ol.style.Stroke({
+            color: 'green',
+            width: 1
+          })
+        }),
+        'MultiPoint': new ol.style.Style({
+          color: 'green',
+          width: 1
+        }),
+        'MultiPolygon': new ol.style.Style({
+          stroke: new ol.style.Stroke({
+            color: 'yellow',
+            width: 1
+          }),
+          fill: new ol.style.Fill({
+            color: 'rgba(255, 255, 0, 0.1)'
+          })
+        }),
+        'Polygon': new ol.style.Style({
+          stroke: new ol.style.Stroke({
+            color: 'blue',
+            lineDash: [4],
+            width: 2
+          }),
+          fill: new ol.style.Fill({
+            color: 'rgba(0, 0, 255, 0.1)'
+          })
+        })
+      };
+
+      var styleFunction = function (feature) {
+        return styles[feature.getGeometry().getType()];
+      };
+
+      var source = new ol.source.Vector();
+
+      geojson = turf.buffer(origindata, 1.5, {
+        units: 'miles'
+      });
+
+      let features = geojson.features;
+      for (var i = 0; i < features.length; i++) {
+        let oljson = new ol.format.GeoJSON();
+        let feature = oljson.readFeature(features[i]);
+        feature.getGeometry().transform('EPSG:4326', 'EPSG:3857');
+        source.addFeature(feature);
+      }
+
+      map.addLayer(new ol.layer.Vector({
+        source: source,
+        style: styleFunction
+      }))
+    }
+  </script>
+
+</body>
+
+</html>
+```

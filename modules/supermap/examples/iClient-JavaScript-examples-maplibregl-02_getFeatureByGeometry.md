@@ -1,0 +1,141 @@
+# iClient-JavaScript/examples/maplibregl/02_getFeatureByGeometry.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/maplibregl/02_getFeatureByGeometry.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_getFeatureByGeometry"></title>
+    <style>
+      #toolbar {
+        position: absolute;
+        top: 50px;
+        right: 10px;
+        text-align: center;
+        z-index: 100;
+        border-radius: 4px;
+      }
+    </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="toolbar" class="panel panel-primary">
+  <div class='panel-heading'>
+      <h5 class='panel-title text-center' data-i18n="resources.title_queryByGeometry"></h5></div>
+  <div class='panel-body content'>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_point" onclick="query('point')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_line" onclick="query('line')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_rectangle" onclick="query('rectangle')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_polygon" onclick="query('polygon')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_input_value_clear" onclick="clearFeatures()"/>
+  </div>
+</div>
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript" include="bootstrap-css" src="../js/include-web.js"></script>
+<script type="text/javascript" include="draw,mapboxgl-draw-rectangle-drag" src="../../dist/maplibregl/include-maplibregl.js"></script>
+<script>
+    var map, queryGeometry,
+        baseUrl = (window.isLocal ? window.server : "https://iserver.supermap.io") + "/iserver/services/map-world/rest/maps/World",
+        mapUrl = baseUrl + "/zxyTileImage.png?z={z}&x={x}&y={y}",
+        dataUrl = (window.isLocal ? window.server : "https://iserver.supermap.io") + "/iserver/services/data-world/rest/data";
+    var attribution = "<a href='https://maplibre.org/' target='_blank'>© MapLibre </a>" +
+        " with <span>© <a href='https://iclient.supermap.io' target='_blank'>SuperMap iClient</a> | </span>" +
+       " Map Data <span>© <a href='http://support.supermap.com.cn/product/iServer.aspx' target='_blank'>SuperMap iServer</a></span> ";
+
+    map = new maplibregl.Map({
+        container: 'map',
+        style: {
+            "version": 8,
+            "sources": {
+                "raster-tiles": {
+                    "attribution": attribution,
+                    "type": "raster",
+                    "tiles": [mapUrl],
+                    "tileSize": 256
+                }
+            },
+            "layers": [{
+                "id": "simple-tiles",
+                "type": "raster",
+                "source": "raster-tiles",
+            }]
+        },
+        center: [0, 0],
+        zoom: 2
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'top-left');
+    map.addControl(new maplibregl.supermap.LogoControl({ link: "https://iclient.supermap.io" }), 'bottom-right');
+    
+    initDraw();
+    function initDraw() {
+        const modes = MapboxDraw.modes;
+        draw = new MapboxDraw({
+            displayControlsDefault: false,
+            modes: {
+                ...modes,
+                draw_rectangle_drag: mapboxGLDrawRectangleDrag
+            }
+        });
+        map.addControl(draw, 'top-left');
+        map.on('draw.create', drawCompleted);
+        map.on('draw.update', drawCompleted);
+    }
+
+    function query(type) {
+      clearFeatures();
+      var drawTypeMap = {
+          polygon: 'draw_polygon',
+          line: 'draw_line_string',
+          point: 'draw_point',
+          rectangle: 'draw_rectangle_drag'
+      }
+      draw.changeMode(drawTypeMap[type]);
+    }
+
+    function drawCompleted(e) {
+        clearFeatures(true);
+        queryGeometry = e.features[0];
+        var geometryParam = new maplibregl.supermap.GetFeaturesByGeometryParameters({
+            datasetNames: ["World:Countries"],
+            geometry: queryGeometry,
+            spatialQueryMode: "INTERSECT"
+        });
+        new maplibregl.supermap.FeatureService(dataUrl).getFeaturesByGeometry(geometryParam).then(function (serviceResult) {
+            map.addSource("queryDatas", {
+                "type": "geojson",
+                "data": serviceResult.result.features
+            });
+            map.addLayer({
+                "id": "queryDatas",
+                "type": "fill",
+                "source": "queryDatas",
+                "paint": {
+                    "fill-color": "rgba(255, 251, 240, 0.4)",
+                    'fill-outline-color': "#0066FF",
+                },
+            });
+        });
+    }
+
+    function clearFeatures(keepGeometry) {
+      if (queryGeometry && !keepGeometry) {
+        draw.delete(queryGeometry.id);
+        queryGeometry = null;
+      }
+      if (map.getLayer('queryDatas')) {
+        map.removeLayer('queryDatas');
+        map.removeSource('queryDatas');
+      }
+    }
+</script>
+</body>
+</html>
+```

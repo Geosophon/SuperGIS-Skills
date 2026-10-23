@@ -1,0 +1,109 @@
+# iClient-JavaScript/examples/mapboxgl/machinelearning_binaryclassification.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/mapboxgl/machinelearning_binaryclassification.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
+        <title data-i18n="resources.title_binaryclassification"></title>
+        <script type="text/javascript" include="bootstrap" src="../js/include-web.js"></script>
+        <style>
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            #map {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                width: 100%;
+            }
+            .btn {
+                position: absolute;
+                left: 60px;
+                top: 10px;
+                text-align: center;
+                background: #fff;
+                z-index: 1000;
+            }
+        </style>
+    </head>
+    <body>
+        <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_binaryclassification" onclick="addResultLayer()" />
+        <div id="map"></div>
+        <script
+            type="text/javascript"
+            exclude="iclient-mapboxgl"
+            src="../../dist/mapboxgl/include-mapboxgl.js"
+        ></script>
+        <script type="text/javascript">
+            var attribution =
+                "<a href='https://www.mapbox.com/about/maps/' target='_blank'>© Mapbox </a>" +
+                " with <span>© <a href='https://iclient.supermap.io' target='_blank'>SuperMap iClient</a> | </span>" +
+                " Map Data <span>© <a href='http://support.supermap.com.cn/product/iServer.aspx' target='_blank'>SuperMap iServer</a></span> ";
+
+            var map = new mapboxgl.Map({
+                container: 'map',
+                style: {
+                    version: 8,
+                    sources: {
+                        'raster-tiles': {
+                            attribution: attribution,
+                            type: 'raster',
+                            tiles: [
+                                'https://iserver.supermap.io/iserver/services/map-building/rest/maps/building/zxyTileImage.png?z={z}&x={x}&y={y}'
+                            ],
+                            tileSize: 256
+                        }
+                    },
+                    layers: [
+                        {
+                            id: 'simple-tiles',
+                            type: 'raster',
+                            source: 'raster-tiles',
+                            minzoom: 0,
+                            maxzoom: 22
+                        }
+                    ]
+                },
+                center: [13.594505109654733, 7.3413038418022865],
+                zoom: 17
+            });
+            map.addControl(new mapboxgl.NavigationControl(), 'top-left');
+            function addResultLayer() {
+                if (map.getLayer('result-layer')) {
+                    map.removeLayer('result-layer');
+                }
+                if (map.getSource('result-layer')) {
+                    map.removeSource('result-layer');
+                }
+                map.addLayer({
+                    id: 'result-layer',
+                    type: 'raster',
+                    source: {
+                        attribution: attribution,
+                        type: 'raster',
+                        tiles: [
+                            'https://iserver.supermap.io/iserver/services/map-building/rest/maps/result_building/zxyTileImage.png?z={z}&x={x}&y={y}&transparent=true'
+                        ],
+                        tileSize: 256
+                    },
+                    minzoom: 0,
+                    maxzoom: 22
+                });
+            }
+        </script>
+    </body>
+</html>
+```

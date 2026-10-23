@@ -1,0 +1,93 @@
+# iClient-JavaScript/examples/leaflet/01_mapQueryByGeometry3857.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/leaflet/01_mapQueryByGeometry3857.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_mapQueryByGeometry"></title>
+    <style>
+      #toolbar {
+        position: absolute;
+        top: 50px;
+        right: 10px;
+        text-align: center;
+        z-index: 1000;
+        border-radius: 4px;
+      }
+    </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="toolbar" class="panel panel-primary">
+  <div class='panel-heading'>
+      <h5 class='panel-title text-center' data-i18n="resources.title_queryByGeometry"></h5></div>
+  <div class='panel-body content'>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_point" onclick="query('Marker')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_line" onclick="query('Line')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_rectangle" onclick="query('Rectangle')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.btn_polygon" onclick="query('Polygon')"/>
+      <input type="button" class="btn btn-default" data-i18n="[value]resources.text_input_value_clear" onclick="clearFeatures()"/>
+  </div>
+</div>
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript" include="bootstrap,widgets" src="../js/include-web.js"></script>
+<script type="text/javascript" include="leaflet-geoman" src="../../dist/leaflet/include-leaflet.js"></script>
+<script type="text/javascript">
+    var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+    var map, resultLayer, geo,
+        url = host + "/iserver/services/map-china/rest/maps/China";
+    map = L.map('map', {
+        preferCanvas: true,
+        center: [39, 100],
+        maxZoom: 18,
+        zoom: 5
+    });
+    new L.supermap.TiledMapLayer(url).addTo(map);
+    map.on('pm:create', drawCompleted);
+
+    function query(type) {
+      clearFeatures();
+      map.pm.enableDraw(type);
+    }
+
+    function drawCompleted(e) {
+        clearFeatures();
+        geo = e.layer;
+        //服务端数据坐标系为 3857，因此将查询数据转为与服务端对应坐标系：
+        var geometry = L.supermap.Util.transform(geo, L.CRS.EPSG4326, L.CRS.EPSG3857);
+        var param = new L.supermap.QueryByGeometryParameters({
+            queryParams: {name: "Province_R@China"},
+            geometry: geometry
+        });
+        widgets.loader.showLoader();
+        new L.supermap
+            .QueryService(url)
+            .queryByGeometry(param).then(function (serviceResult) {
+                //leaflet 绘制数据默认为 4326，服务器返回数据为 3857，因此在加载到地图前，先进行坐标系转换：
+                var result = L.supermap.Util.transform(serviceResult.result.recordsets[0].features, L.CRS.EPSG3857, L.CRS.EPSG4326);
+                widgets.loader.removeLoader();
+                resultLayer = L.geoJSON(result, {color: 'red'}).addTo(map);
+            });
+    }
+
+    function clearFeatures() {
+      map.pm.disableDraw();
+      if (geo) {
+        geo.pm.remove();
+        geo = null;
+      }
+      resultLayer && map.removeLayer(resultLayer);
+    }
+</script>
+</body>
+</html>
+```

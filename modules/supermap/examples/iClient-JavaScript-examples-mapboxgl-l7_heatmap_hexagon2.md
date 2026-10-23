@@ -1,0 +1,121 @@
+# iClient-JavaScript/examples/mapboxgl/l7_heatmap_hexagon2.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/mapboxgl/l7_heatmap_hexagon2.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入 
+* G6 (https://github.com/antvis/G6)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <title data-i18n="resources.title_l7_heatmap_hexagon"></title>
+    <script type="text/javascript" include="jquery" src="../js/include-web.js"></script>
+    <style>
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100vh;
+        overflow: hidden;
+      }
+      #map {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="map"></div>
+    <script type="text/javascript" include="mapbox-gl-enhance,L7" src="../../dist/mapboxgl/include-mapboxgl.js"></script>
+    <script type="text/javascript">
+      var host = window.isLocal ? window.server : 'https://iserver.supermap.io';
+      var attribution =
+        "<a href='https://www.mapbox.com/about/maps/' target='_blank'>© Mapbox </a>" +
+        " with <span>© <a href='https://iclient.supermap.io' target='_blank'>SuperMap iClient</a> | </span>" +
+        " Map Data <span>© <a href='http://support.supermap.com.cn/product/iServer.aspx' target='_blank'>SuperMap iServer</a></span> ";
+
+      var tileURL = host + '/iserver/services/map-china/rest/maps/ChinaDark/zxyTileImage.png?z={z}&x={x}&y={y}';
+      var map = new mapboxgl.Map({
+        container: 'map',
+        style: {
+          version: 8,
+          sources: {
+            'raster-tiles': {
+              attribution: attribution,
+              type: 'raster',
+              tiles: [tileURL],
+              tileSize: 256
+            }
+          },
+          layers: [
+            {
+              id: 'simple-tiles',
+              type: 'raster',
+              source: 'raster-tiles',
+              minzoom: 0,
+              maxzoom: 22
+            }
+          ]
+        },
+        pitch: 56.499,
+        center: [114, 22.5],
+        zoom: 12
+      });
+
+      map.on('load', function () {
+        fetch('https://iclient.supermap.io/web/data/L7/513add53-dcb2-4295-8860-9e7aa5236699.json')
+          .then((res) => res.json())
+          .then((data) => {
+            var layer = new mapboxgl.supermap.L7Layer({ type: 'HeatmapLayer' });
+            var l7Layer = layer.getL7Layer();
+            l7Layer
+              .source(data, {
+                transforms: [
+                  {
+                    type: 'hexagon',
+                    size: 100,
+                    field: 'h12',
+                    method: 'sum'
+                  }
+                ]
+              })
+              .size('sum', [0, 600])
+              .shape('hexagonColumn')
+              .style({
+                coverage: 0.8,
+                angle: 0
+              })
+              .color(
+                'sum',
+                [
+                  '#094D4A',
+                  '#146968',
+                  '#1D7F7E',
+                  '#289899',
+                  '#34B6B7',
+                  '#4AC5AF',
+                  '#5FD3A6',
+                  '#7BE39E',
+                  '#A1EDB8',
+                  '#CEF8D6'
+                ].reverse()
+              );
+            map.addLayer(layer);
+          });
+      });
+    </script>
+  </body>
+</html>
+```

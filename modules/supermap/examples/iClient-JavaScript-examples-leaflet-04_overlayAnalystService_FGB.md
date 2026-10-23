@@ -1,0 +1,55 @@
+# iClient-JavaScript/examples/leaflet/04_overlayAnalystService_FGB.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/leaflet/04_overlayAnalystService_FGB.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_overlayAnalyst_FGB"></title>
+    <script type="text/javascript" src="../js/include-web.js"></script>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript" src="../../dist/leaflet/include-leaflet.js"></script>
+<script type="text/javascript">
+    var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+    var map, overlayAnalystService, datasetOverlayAnalystParameters, resultLayer,
+        baseUrl = host + "/iserver/services/map-jingjin/rest/maps/京津地区人口分布图_专题图",
+        serviceUrl = host + "/iserver/services/spatialanalyst-sample/restjsr/spatialanalyst";
+    map = L.map('map', {
+        crs: L.CRS.EPSG4326,
+        center: [40.05, 116.85],
+        maxZoom: 18,
+        zoom: 6
+    });
+    new L.supermap.TiledMapLayer(baseUrl, {transparent: true, cacheEnabled: false, noWrap: true}).addTo(map);
+    overlayAnalystProcess();
+
+    function overlayAnalystProcess() {
+        overlayAnalystService = new L.supermap.SpatialAnalystService(serviceUrl);
+        datasetOverlayAnalystParameters = new L.supermap.DatasetOverlayAnalystParameters({
+            sourceDataset: "BaseMap_R@Jingjin",
+            operateDataset: "Neighbor_R@Jingjin",
+            tolerance: 0,
+            operation: L.supermap.OverlayOperationType.UNION
+        });
+        
+        overlayAnalystService.overlayAnalysis(datasetOverlayAnalystParameters, 'FGB').then(function (serviceResult) {
+          new L.supermap.FGBLayer(serviceResult.result.newResourceLocation, {
+            strategy: 'all'
+          }).addTo(map);
+        });
+    }
+</script>
+</body>
+</html>
+```

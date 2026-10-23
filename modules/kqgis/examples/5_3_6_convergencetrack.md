@@ -1,0 +1,171 @@
+# 5_3_6_convergencetrack
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`http://YOUR_KQGIS_HOST:18701/kqgis_2d/5_3_6_convergencetrack.html`
+
+## 页面
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <script>window.lib_path = "../libs/kqwebclient/leaflet/3rd_libs"</script>
+  <script type="text/javascript" include="mapv" src="../libs/kqwebclient/leaflet/include-leaflet.js"></script>
+  <script src="../js/demo_setting.js"></script>
+  <script type="text/javascript" src="../libs/kqwebclient/leaflet/kq-release.js"></script>
+  <link rel="stylesheet" href="../css/demo.css" />
+</head>
+
+<body onload="onload()">
+
+  <div id="map"></div>
+
+  <script type="text/javascript">
+
+    function onload() {
+
+      //限制地图可视范围
+      var corner1 = L.latLng(90, -170),
+        corner2 = L.latLng(-90, 190),
+        bounds = L.latLngBounds(corner1, corner2);
+
+      // 初始化地图
+      var map = L.map('map', {
+        center: [39.9, 116.4],
+        zoom: 4,
+        minZoom: 2,
+        zoomControl: false,
+        maxBounds: bounds
+      });
+
+      // 添加智图 矢量图层 午夜蓝
+      L.kqmap.mapping.geoqTileLayer({
+        layerType: "ChinaOnlineStreetPurplishBlue",
+      }).addTo(map);
+
+      var randomCount = 500;
+      var node_data = {
+        "0": { "x": 108.154518, "y": 36.643346 },
+        "1": { "x": 121.485124, "y": 31.235317 },
+      };
+      var edge_data = [
+        { "source": "1", "target": "0" }
+      ]
+      var citys = [
+        '北京',
+        '天津',
+        '上海',
+        '重庆',
+        '石家庄',
+        '太原',
+        '呼和浩特',
+        '哈尔滨',
+        '长春',
+        '沈阳',
+        '济南',
+        '南京',
+        '合肥',
+        '杭州',
+        '南昌',
+        '福州',
+        '郑州',
+        '武汉',
+        '长沙',
+        '广州',
+        '南宁',
+        '西安',
+        '银川',
+        '兰州',
+        '西宁',
+        '乌鲁木齐',
+        '成都',
+        '贵阳',
+        '昆明',
+        '拉萨',
+        '海口',
+      ];
+
+      // 构造数据
+      for (var i = 1; i < randomCount; i++) {
+        var cityCenter = mapv.utilCityCenter.getCenterByCityName(citys[parseInt(Math.random() * citys.length)]);
+        node_data[i] = {
+          x: cityCenter.lng - 5 + Math.random() * 10,
+          y: cityCenter.lat - 5 + Math.random() * 10,
+        }
+        edge_data.push(
+          { "source": ~~(i * Math.random()), "target": '0' }
+        );
+      }
+
+      var fbundling = mapv.utilForceEdgeBundling()
+        .nodes(node_data)
+        .edges(edge_data);
+
+      var results = fbundling();
+      var data = [];
+      var timeData = [];
+
+      for (var i = 0; i < results.length; i++) {
+        var line = results[i];
+        var coordinates = [];
+        for (var j = 0; j < line.length; j++) {
+          coordinates.push([line[j].x, line[j].y]);
+          timeData.push({
+            geometry: {
+              type: 'Point',
+              coordinates: [line[j].x, line[j].y]
+            },
+            count: 1,
+            time: j
+          });
+        }
+        data.push({
+          geometry: {
+            type: 'LineString',
+            coordinates: coordinates
+          }
+        });
+      }
+
+      //简单线图层
+      var dataSet = new mapv.DataSet(data);
+      var options = {
+        strokeStyle: 'rgba(55, 50, 250, 0.3)',// 轮廓颜色
+        globalCompositeOperation: 'lighter',// 颜色叠加方式
+        shadowColor: 'rgba(55, 50, 250, 0.5)',//光晕颜色
+        shadowBlur: 10,//光晕模糊级数
+        lineWidth: 1.0,
+        draw: 'simple'
+      }
+      L.kqmap.overlay.mapVLayer(dataSet, options).addTo(map);
+
+      //动态点图
+      var dataSet = new mapv.DataSet(timeData);
+      var options = {
+        fillStyle: 'rgba(255, 250, 250, 0.9)',//填充颜色
+        globalCompositeOperation: 'lighter',// 颜色叠加方式
+        size: 1.5,
+        animation: {
+          type: 'time',// 按时间展示动画
+          stepsRange: {// 动画时间范围,time字段中值
+            start: 0,
+            end: 100
+          },
+          trails: 1,// 时间动画的拖尾大小
+          duration: 5,// 单个动画的时间，单位秒
+        },
+        draw: 'simple'
+      }
+      L.kqmap.overlay.mapVLayer(dataSet, options).addTo(map);
+
+    }
+
+  </script>
+</body>
+
+</html>
+```
+

@@ -1,0 +1,82 @@
+# add-a-generated-icon-to-the-map
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/maplibre-gl-js/test/examples/add-a-generated-icon-to-the-map.html`
+
+## 页面
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Add a generated icon to the map</title>
+    <meta property="og:description" content="Add an icon to the map that was generated at runtime." />
+    <meta property="og:category" content="Icons & Symbols" />
+    <meta property="og:order" content="2" />
+    <meta property="og:created" content="2025-06-25" />
+    <meta charset='utf-8'>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel='stylesheet' href='../../dist/maplibre-gl.css' />
+
+    <style>
+        body { margin: 0; padding: 0; }
+        html, body, #map { height: 100%; }
+    </style>
+</head>
+<body>
+<div id="map"></div>
+
+<script type="module">
+    import * as maplibregl from '../../dist/maplibre-gl-dev.mjs';
+
+    const map = new maplibregl.Map({
+        container: 'map',
+        style: 'https://demotiles.maplibre.org/style.json'
+    });
+
+    map.on('load', () => {
+        const width = 64; // The image will be 64 pixels square
+        const bytesPerPixel = 4; // Each pixel is represented by 4 bytes: red, green, blue, and alpha.
+        const data = new Uint8Array(width * width * bytesPerPixel);
+
+        for (let x = 0; x < width; x++) {
+            for (let y = 0; y < width; y++) {
+                const offset = (y * width + x) * bytesPerPixel;
+                data[offset + 0] = (y / width) * 255; // red
+                data[offset + 1] = (x / width) * 255; // green
+                data[offset + 2] = 128; // blue
+                data[offset + 3] = 255; // alpha
+            }
+        }
+
+        map.addImage('gradient', {width, height: width, data});
+
+        map.addSource('point', {
+            'type': 'geojson',
+            'data': {
+                'type': 'FeatureCollection',
+                'features': [
+                    {
+                        'type': 'Feature',
+                        'geometry': {
+                            'type': 'Point',
+                            'coordinates': [0, 0]
+                        }
+                    }
+                ]
+            }
+        });
+        map.addLayer({
+            'id': 'points',
+            'type': 'symbol',
+            'source': 'point',
+            'layout': {
+                'icon-image': 'gradient'
+            }
+        });
+    });
+</script>
+</body>
+</html>
+```

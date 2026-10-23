@@ -1,0 +1,62 @@
+# iClient3D-for-WebGL/supermap-plugin-for-cesium/examples/template/example.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient3D-for-WebGL/supermap-plugin-for-cesium/examples/template/example.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2020 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--头部导航-->
+<header class="header-wrapper main-header icl-header">
+
+    <nav class="navbar navbar-static-top">
+        <div class="nav-header"></div>
+    </nav>
+</header>
+<!--头部导航 end-->
+
+<!-- 侧边栏 -->
+<aside class="sidebar-wrapper main-sidebar" id="scrollSpy">
+    <!-- sidebar: style can be found in sidebar.less -->
+    <section class="sidebar" id="sidebar">
+        <a href="#" class="sidebar-toggle " data-toggle="offcanvas" role="button" title="fold" id="sidebarSwitch">
+            <div class="fa  fa-bars fold"></div>
+        </a>
+        <!-- sidebar menu: : style can be found in sidebar.less -->
+        <ul class=" sidebar-menu nav  nav-stacked" id="sidebar-menu">
+            <div id="containerExpand">
+                <span class="lable">示例运行引擎:</span>
+                <div id="engineChangeHeaderDOM">
+                    <select class="engineSelect" id="engineSelectDom">
+                        <option class="engineTypeOption" selected value="WebGL" >WebGL</option>
+                        <option class="engineTypeOption" value="WebGPU">WebGPU</option>
+                    </select>
+                </div>
+            </div>
+            <li id="contianerFold" class="treeview" title="点击可切换示例运行引擎">
+                <a>
+                    <i class="icon-WebGL iconName" id="iconDom"></i>
+                </a>
+                <span id="hotPoint"></span>
+
+            </li>
+        </ul>
+    </section>
+    <!-- /.sidebar -->
+</aside>
+<!--侧边栏 end-->
+
+<!-- 内容区 -->
+<div class="content-wrapper examples-container" id="main">
+    <ul id="charts-list"></ul>
+</div>
+<!--内容区 end-->
+
+<!-- footer -->
+<footer class="main-footer icl-footer"></footer>
+<!--footer end-->
+```

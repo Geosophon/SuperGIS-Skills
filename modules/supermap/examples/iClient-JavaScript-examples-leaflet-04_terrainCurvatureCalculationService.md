@@ -1,0 +1,117 @@
+# iClient-JavaScript/examples/leaflet/04_terrainCurvatureCalculationService.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/leaflet/04_terrainCurvatureCalculationService.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_terrainCurvatureCalculation"></title>
+    <script type="text/javascript" src="../js/include-web.js"></script>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript" src="../../dist/leaflet/include-leaflet.js"></script>
+<script type="text/javascript">
+    var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+    var map, terrainCurvatureCalculationService, terrainCurvatureCalculationParameters, terrainCurvatureCalculationResult,
+        themeService, themeGridRange, themeParameters, themeLayer,
+        baseUrl = host + "/iserver/services/map-jingjin/rest/maps/京津地区地图",
+        serviceUrl = host + "/iserver/services/spatialanalyst-sample/restjsr/spatialanalyst";
+    map = L.map('map', {
+        crs: L.CRS.EPSG4326,
+        center: [39.79, 116.85],
+        maxZoom: 18,
+        zoom: 6
+    });
+    new L.supermap.TiledMapLayer(baseUrl, {noWrap: true}).addTo(map).once("load", function () {
+        terrainCurvatureCalculationProcess();
+    });
+
+    function terrainCurvatureCalculationProcess() {
+        //创建地形曲率计算服务实例
+        terrainCurvatureCalculationService = new L.supermap.SpatialAnalystService(serviceUrl);
+        //创建地形曲率计算参数实例
+        terrainCurvatureCalculationParameters = new L.supermap.TerrainCurvatureCalculationParameters({
+            dataset: "JingjinTerrain@Jingjin",
+            zFactor: 1.0,
+            averageCurvatureName: "CurvatureA",
+            deleteExistResultDataset: true
+        });
+        //向iServer发起地形曲率计算请求
+        terrainCurvatureCalculationService.terrainCurvatureCalculate(terrainCurvatureCalculationParameters).then(function (serviceResult) {
+            terrainCurvatureCalculationResult = serviceResult.result;
+            //用栅格专题图展示分析结果
+            showAnalysisResult_ThemeGridRange();
+        });
+    }
+
+    function showAnalysisResult_ThemeGridRange() {
+        themeService = new L.supermap.ThemeService(baseUrl);
+        var themeGridRangeIteme1 = new L.supermap.ThemeGridRangeItem({
+                start: -9000000,
+                end: -1000,
+                color: new L.supermap.ServerColor(0, 0, 255)
+            }),
+            themeGridRangeIteme2 = new L.supermap.ThemeGridRangeItem({
+                start: -1000,
+                end: -1,
+                color: new L.supermap.ServerColor(0, 0, 125)
+            }),
+            themeGridRangeIteme3 = new L.supermap.ThemeGridRangeItem({
+                start: -1,
+                end: 1,
+                color: new L.supermap.ServerColor(0, 125, 125)
+            }),
+            themeGridRangeIteme4 = new L.supermap.ThemeGridRangeItem({
+                start: 1,
+                end: 1000,
+                color: new L.supermap.ServerColor(0, 125, 0)
+            }),
+            themeGridRangeIteme5 = new L.supermap.ThemeGridRangeItem({
+                start: 1000,
+                end: 20000000,
+                color: new L.supermap.ServerColor(0, 255, 0)
+            });
+        themeGridRange = new L.supermap.ThemeGridRange({
+            reverseColor: false,
+            rangeMode: L.supermap.RangeMode.EQUALINTERVAL,
+            //栅格分段专题图子项数组
+            items: [themeGridRangeIteme1,
+                themeGridRangeIteme2,
+                themeGridRangeIteme3,
+                themeGridRangeIteme4,
+                themeGridRangeIteme5
+            ]
+        });
+        themeParameters = new L.supermap.ThemeParameters({
+            //制作专题图的数据集（地形曲率计算的结果数据集）
+            datasetNames: [terrainCurvatureCalculationResult.averageCurvatureResult.dataset.split('@')[0]],
+            dataSourceNames: ["Jingjin"],
+            joinItems: null,
+            themes: [themeGridRange]
+        });
+        themeService.getThemeInfo(themeParameters).then(function (serviceResult1) {
+            var result = serviceResult1.result;
+            if (result && result.newResourceID) {
+                themeLayer = new L.supermap.TiledMapLayer(baseUrl, {
+                    noWrap: true,
+                    cacheEnabled: false,
+                    transparent: true,
+                    layersID: result.newResourceID
+                }).addTo(map);
+            }
+        })
+    }
+</script>
+</body>
+</html>
+```

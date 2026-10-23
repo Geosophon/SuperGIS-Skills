@@ -1,0 +1,108 @@
+# iClient-JavaScript/examples/openlayers/drawFeatures.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/drawFeatures.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_drawFeatures"></title>
+    <script type="text/javascript" src="../../dist/ol/include-ol.js"></script>
+    <style>
+        .ol-popup {
+            position: absolute;
+            top: 50px;
+            right: 20px;
+        }
+    </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="map" style="width: 100%;height:100%"></div>
+<div id="popup" class="ol-popup">
+    <div class="btn-group" role="group" aria-label="...">
+        <button id="drawPoint" value='Point' type="button" class="btn btn-default" data-i18n="resources.text_input_value_drawPoint"></button>
+        <button id="drawLine" value='LineString' type="button" class="btn btn-default" data-i18n="resources.text_input_value_drawLine"></button>
+        <button id="drawPolygon" value='Polygon' type="button" class="btn btn-default" data-i18n="resources.text_input_value_drawPolygon"></button>
+        <button id="drawCircle" value='Circle' type="button" class="btn btn-default" data-i18n="resources.btn_drawCircle"></button>
+        <button id="none" value='None' type="button" class="btn btn-default" data-i18n="resources.btn_notDraw"></button>
+        <button id="clear" value='Clear' type="button" class="btn btn-default" data-i18n="resources.text_input_value_clear"></button>
+    </div>
+</div>
+<script type="text/javascript" include="jquery,bootstrap" src="../js/include-web.js"></script>
+<script type="text/javascript">
+    var map, draw,
+        url = (window.isLocal ? window.server : "https://iserver.supermap.io") + "/iserver/services/map-china/rest/maps/China";
+    map = new ol.Map({
+        target: 'map',
+        // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+        controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+            .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+        view: new ol.View({
+            center: [12957388, 4853991],
+            zoom: 4,
+            projection: 'EPSG:3857',
+            multiWorld: true
+        })
+    });
+    var layer = new ol.layer.Tile({
+        source: new ol.source.TileSuperMapRest({
+            url: url,
+            wrapX: true
+        }),
+        projection: 'EPSG:3857'
+    });
+    var source = new ol.source.Vector({wrapX: false});
+    var vector = new ol.layer.Vector({
+        source: source
+    });
+    map.addLayer(layer);
+    map.addLayer(vector);
+    var info = new ol.control.Control({element: document.getElementById('popup')});
+    info.setMap(map);
+    map.addControl(info);
+
+    var buttons = $('.btn-group').children();
+    buttons.map(function (key) {
+        var value = buttons[key].value;
+        if (value === 'None') {
+            $(buttons[key]).on('click', function () {
+                clearInteraction();
+            });
+            return;
+        }
+        if (value === 'Clear') {
+            $(buttons[key]).on('click', function () {
+                clearInteraction();
+                source.clear();
+            });
+            return;
+        }
+        $(buttons[key]).on('click', function () {
+            clearInteraction();
+            draw = new ol.interaction.Draw({
+                source: source,
+                type: buttons[key].value,
+                snapTolerance: 20
+            });
+            map.addInteraction(draw);
+        });
+    });
+
+    function clearInteraction() {
+        if (draw) {
+            map.removeInteraction(draw);
+        }
+    }
+
+</script>
+</body>
+</html>
+```

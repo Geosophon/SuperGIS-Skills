@@ -1,0 +1,207 @@
+# Draw polyline
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`https://developers.arcgis.com/javascript/latest/sample-code/draw-line/`
+
+## html
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Draw polyline | Sample | ArcGIS Maps SDK for JavaScript</title>
+
+
+    <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/light/main.css" />
+    <!-- Load the ArcGIS Maps SDK for JavaScript from CDN -->
+    <script type="module" src="https://js.arcgis.com/5.1/"></script>
+
+
+    <style>
+      html,
+      body,
+      #viewDiv {
+        height: 100%;
+        margin: 0;
+      }
+    </style>
+    <script type="module">
+      const [Map, MapView, Draw, Graphic, Polyline, simplifyOGCOperator] = await $arcgis.import([
+        "@arcgis/core/Map.js",
+        "@arcgis/core/views/MapView.js",
+        "@arcgis/core/views/draw/Draw.js",
+        "@arcgis/core/Graphic.js",
+        "@arcgis/core/geometry/Polyline.js",
+        "@arcgis/core/geometry/operators/simplifyOGCOperator.js",
+      ]);
+
+
+      const map = new Map({
+        basemap: "gray-vector",
+      });
+
+
+      const view = new MapView({
+        container: "viewDiv",
+        map: map,
+        zoom: 15,
+        center: [18.06, 59.34],
+      });
+
+
+      // add the button for the draw tool
+      view.ui.add("line-button", "top-left");
+
+
+      const draw = new Draw({
+        view: view,
+      });
+
+
+      // draw polyline button
+      document.getElementById("line-button").onclick = () => {
+        view.graphics.removeAll();
+
+
+        // creates and returns an instance of PolyLineDrawAction
+        const action = draw.create("polyline");
+
+
+        // focus the view to activate keyboard shortcuts for sketching
+        view.focus();
+
+
+        // listen polylineDrawAction events to give immediate visual feedback
+        // to users as the line is being drawn on the view.
+        action.on(["vertex-add", "vertex-remove", "cursor-update", "redo", "undo", "draw-complete"], updateVertices);
+      };
+
+
+      // Checks if the last vertex is making the line intersect itself.
+      function updateVertices(event) {
+        // create a polyline from returned vertices
+        if (event.vertices.length > 1) {
+          const result = createGraphic(event);
+
+
+          // if the last vertex is making the line intersects itself,
+          // prevent the events from firing
+          if (result.selfIntersects) {
+            event.preventDefault();
+          }
+        }
+      }
+
+
+      // create a new graphic presenting the polyline that is being drawn on the view
+      function createGraphic(event) {
+        const vertices = event.vertices;
+        view.graphics.removeAll();
+
+
+        // a graphic representing the polyline that is being drawn
+        const graphic = new Graphic({
+          geometry: {
+            type: "polyline",
+            paths: vertices,
+            spatialReference: view.spatialReference,
+          },
+          symbol: {
+            type: "simple-line", // autocasts as new SimpleFillSymbol
+            color: [4, 90, 141],
+            width: 4,
+            cap: "round",
+            join: "round",
+          },
+        });
+
+
+        // check if the polyline intersects itself.
+        const intersectingSegment = getIntersectingSegment(graphic.geometry);
+
+
+        // Add a new graphic for the intersecting segment.
+        if (intersectingSegment) {
+          view.graphics.addMany([graphic, intersectingSegment]);
+        }
+        // Just add the graphic representing the polyline if no intersection
+        else {
+          view.graphics.add(graphic);
+        }
+
+
+        // return intersectingSegment
+        return {
+          selfIntersects: intersectingSegment,
+        };
+      }
+
+
+      // function that checks if the line intersects itself
+      function isSelfIntersecting(polyline) {
+        if (polyline.paths[0].length < 3) {
+          return false;
+        }
+
+
+        // The OGC Simple Feature Access specification specifies that
+        // self-intersecting lines are not simple.
+        // So, we use the logical NOT (!) operator
+        // to convert the value to its boolean opposite.
+        return !simplifyOGCOperator.isSimple(polyline);
+      }
+
+
+      // Checks if the line intersects itself. If yes, change the last
+      // segment's symbol giving a visual feedback to the user.
+      function getIntersectingSegment(polyline) {
+        const line = polyline.clone();
+        if (isSelfIntersecting(line)) {
+          return new Graphic({
+            geometry: getLastSegment(line),
+            symbol: {
+              type: "simple-line", // autocasts as new SimpleLineSymbol
+              style: "short-dot",
+              width: 3.5,
+              color: "yellow",
+            },
+          });
+        }
+        return null;
+      }
+
+
+      // Get the last segment of the polyline that is being drawn
+      function getLastSegment(polyline) {
+        const lastXYPoint = polyline.removePoint(0, polyline.paths[0].length - 1);
+        const existingLineFinalPoint = polyline.getPoint(0, polyline.paths[0].length - 1);
+
+
+        return new Polyline({
+          spatialReference: view.spatialReference,
+          hasZ: false,
+          paths: [
+            [
+              [existingLineFinalPoint.x, existingLineFinalPoint.y],
+              [lastXYPoint.x, lastXYPoint.y],
+            ],
+          ],
+        });
+      }
+    </script>
+  </head>
+
+
+  <body>
+    <div id="viewDiv">
+      <div id="line-button" class="esri-widget esri-widget--button esri-interactive" title="Draw polyline">
+        <span class="esri-icon-polyline"></span>
+      </div>
+    </div>
+  </body>
+</html>
+```
+

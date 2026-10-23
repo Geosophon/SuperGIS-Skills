@@ -1,0 +1,121 @@
+# iClient-JavaScript/examples/openlayers/03_themeGraph.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/03_themeGraph.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_themeGraph"></title>
+    <script type="text/javascript" src="../js/include-web.js"></script>
+    <script type="text/javascript" src="../../dist/ol/include-ol.js"></script>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%; position: absolute;top: 0;">
+<div id="map" style="width: 100%;height:100%"></div>
+<script type="text/javascript">
+    var map, themeLayer, options,
+        host = (window.isLocal ? window.server : "https://iserver.supermap.io"),
+        mapUrl = host + "/iserver/services/map-jingjin/rest/maps/京津地区地图",
+        url = host + "/iserver/services/map-jingjin/rest/maps/京津地区人口分布图_专题图";
+    var mapService = new ol.supermap.MapService(url);
+    mapService.getMapInfo().then(function (serviceResult) {
+        var mapJSONObj = serviceResult.result;
+        map = new ol.Map({
+            target: 'map',
+            // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+            controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+                .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+            view: new ol.View({
+                center: [117, 40],
+                zoom: 7,
+                projection: "EPSG:4326",
+                multiWorld: true
+            })
+        });
+        options = ol.source.TileSuperMapRest.optionsFromMapJSON(mapUrl, mapJSONObj);
+        var layer = new ol.layer.Tile({
+            source: new ol.source.TileSuperMapRest(options)
+        });
+        map.addLayer(layer)
+        createTheme();
+    });
+
+    function createTheme() {
+        var themeGraph = new ol.supermap.ThemeGraph({
+            items: [
+                new ol.supermap.ThemeGraphItem({
+                    caption: "1992-1995人口增长率",
+                    graphExpression: "Pop_Rate95",
+                    uniformStyle: new ol.supermap.ServerStyle({
+                        fillForeColor: new ol.supermap.ServerColor(92, 73, 234),
+                        lineWidth: 0.1
+                    })
+                }),
+                new ol.supermap.ThemeGraphItem({
+                    caption: "1995-1999人口增长率",
+                    graphExpression: "Pop_Rate99",
+                    uniformStyle: new ol.supermap.ServerStyle({
+                        fillForeColor: new ol.supermap.ServerColor(211, 111, 240),
+                        lineWidth: 0.1
+                    })
+                })
+            ],
+            barWidth: 0.03,
+            graduatedMode: ol.supermap.GraduatedMode.SQUAREROOT,
+            graphAxes: new ol.supermap.ThemeGraphAxes({
+                axesDisplayed: true
+            }),
+            graphSize: new ol.supermap.ThemeGraphSize({
+                maxGraphSize: 1,
+                minGraphSize: 0.35
+            }),
+            graphText: new ol.supermap.ThemeGraphText({
+                graphTextDisplayed: true,
+                graphTextFormat: ol.supermap.ThemeGraphTextFormat.VALUE,
+                graphTextStyle: new ol.supermap.ServerTextStyle({
+                    sizeFixed: true,
+                    fontHeight: 9,
+                    fontWidth: 5
+                })
+            }),
+            graphType: ol.supermap.ThemeGraphType.BAR3D
+        });
+        var themeParameters = new ol.supermap.ThemeParameters({
+            themes: [themeGraph],
+            dataSourceNames: ["Jingjin"],
+            datasetNames: ["BaseMap_R"]
+        });
+
+        var extent = [114.59, 37.76, 119.51, 42.31];
+        new ol.supermap.ThemeService(url).getThemeInfo(themeParameters).then(function (serviceResult) {
+            var result = serviceResult.result;
+            if (result && result.newResourceID) {
+                themeLayer = new ol.layer.Tile({
+                    source: new ol.source.TileSuperMapRest({
+                        url: url,
+                        noWrap: true,
+                        cacheEnabled: false,
+                        tileGrid: new ol.tilegrid.TileGrid({
+                            extent: extent,
+                            resolutions: options.tileGrid.getResolutions()
+                        }),
+                        layersID: result.newResourceID,
+                        transparent: true
+                    })
+                });
+                map.addLayer(themeLayer);
+            }
+        });
+    }
+</script>
+</body>
+</html>
+```

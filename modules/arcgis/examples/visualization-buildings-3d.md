@@ -1,0 +1,168 @@
+# Extrude building footprints based on real world heights
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`https://developers.arcgis.com/javascript/latest/sample-code/visualization-buildings-3d/`
+
+## html
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>Extrude building footprints based on real world heights | Sample | ArcGIS Maps SDK for JavaScript</title>
+
+
+    <!-- Load the ArcGIS Maps SDK for JavaScript from CDN -->
+    <script type="module" src="https://js.arcgis.com/5.1/"></script>
+
+
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+      }
+    </style>
+  </head>
+
+
+  <body>
+    <arcgis-scene
+      item-id="397c462348464d069a7a63b97644086e"
+      camera-position="-75.09519011, 38.32524201, 682.98652"
+      camera-heading="53.86"
+      camera-tilt="48.52"
+    >
+      <arcgis-zoom slot="top-left"></arcgis-zoom>
+      <arcgis-navigation-toggle slot="top-left"></arcgis-navigation-toggle>
+      <arcgis-compass slot="top-left"></arcgis-compass>
+      <arcgis-legend slot="bottom-right"></arcgis-legend>
+    </arcgis-scene>
+
+
+    <script type="module">
+      const [FeatureLayer] = await $arcgis.import(["@arcgis/core/layers/FeatureLayer.js"]);
+
+
+      /*****************************************************************
+       * Get a reference to the HTML elements
+       *****************************************************************/
+      const viewElement = document.querySelector("arcgis-scene");
+
+
+      /*****************************************************************
+       * Create a function that generates symbols for extruded polygons.
+       *****************************************************************/
+
+
+      function getSymbol(color) {
+        return {
+          type: "polygon-3d", // autocasts as new PolygonSymbol3D()
+          symbolLayers: [
+            {
+              type: "extrude", // autocasts as new ExtrudeSymbol3DLayer()
+              material: {
+                color: color,
+              },
+              edges: {
+                type: "solid",
+                color: "#999",
+                size: 0.5,
+              },
+            },
+          ],
+        };
+      }
+
+
+      /*****************************************************************
+       * Set each unique value directly in the renderer's constructor.
+       * At least one field must be used (in this case the "DESCLU" field).
+       * The label property of each unique value will be used to indicate
+       * the field value and symbol in the legend.
+       *
+       * The size visual variable sets the height of each building as it
+       * exists in the real world according to the "ELEVATION" field.
+       *****************************************************************/
+
+
+      const renderer = {
+        type: "unique-value", // autocasts as new UniqueValueRenderer()
+        defaultSymbol: getSymbol("#FFFFFF"),
+        defaultLabel: "Other",
+        field: "TYPE",
+        uniqueValueInfos: [
+          {
+            value: "Residential",
+            symbol: getSymbol("#A7C636"),
+            label: "Residential",
+          },
+          {
+            value: "Commercial",
+            symbol: getSymbol("#FC921F"),
+            label: "Commercial",
+          },
+          {
+            value: "Hotel/Motel",
+            symbol: getSymbol("#ED5151"),
+            label: "Hotel/Motel",
+          },
+          {
+            value: "Apartment Rentals",
+            symbol: getSymbol("#149ECE"),
+            label: "Apartment Rentals",
+          },
+        ],
+        visualVariables: [
+          {
+            type: "size",
+            field: "HEIGHT",
+          },
+        ],
+      };
+
+
+      // Set the renderer on the layer
+      const buildingsLayer = new FeatureLayer({
+        url: "https://services.arcgis.com/V6ZHFr6zdgNZuVG0/arcgis/rest/services/building_footprints_height/FeatureServer",
+        renderer: renderer,
+        elevationInfo: {
+          mode: "on-the-ground",
+        },
+        title: "Extruded building footprints",
+        popupTemplate: {
+          // autocasts as new PopupTemplate()
+          title: "{TYPE}",
+          content: [
+            {
+              type: "fields",
+              fieldInfos: [
+                {
+                  fieldName: "TYPE",
+                  label: "Type",
+                },
+                {
+                  fieldName: "HEIGHT",
+                  label: "Height",
+                },
+              ],
+            },
+          ],
+        },
+        outFields: ["TYPE", "HEIGHT"],
+      });
+
+
+      // Wait for the view to initialize
+      await viewElement.viewOnReady();
+
+
+      viewElement.map.add(buildingsLayer);
+    </script>
+  </body>
+</html>
+```
+

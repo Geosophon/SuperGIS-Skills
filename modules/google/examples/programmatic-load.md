@@ -1,0 +1,39 @@
+# programmatic-load
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/js-samples/samples/programmatic-load/index.ts`
+
+## 脚本
+
+```ts
+/**
+ * @license
+ * Copyright 2019 Google LLC. All Rights Reserved.
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+// [START maps_programmatic_load]
+import { Loader } from "@googlemaps/js-api-loader";
+
+let map: google.maps.Map;
+
+const additionalOptions = {};
+// [START maps_programmatic_load_promise]
+const loader = new Loader({
+  apiKey: "YOUR_API_KEY",
+  version: "weekly",
+  ...additionalOptions,
+});
+
+loader.load().then(async () => {
+  const { Map } = await google.maps.importLibrary("maps") as google.maps.MapsLibrary;
+  map = new Map(document.getElementById("map") as HTMLElement, {
+    center: { lat: -34.397, lng: 150.644 },
+    zoom: 8,
+  });
+});
+// [END maps_programmatic_load_promise]
+// [END maps_programmatic_load]
+export {};
+```

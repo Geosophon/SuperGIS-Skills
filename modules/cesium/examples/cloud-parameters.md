@@ -1,0 +1,286 @@
+# cloud-parameters
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/cesium/packages/sandcastle/gallery/cloud-parameters/main.js`
+
+## 页面
+
+```html
+<style>
+  @import url(../templates/bucket.css);
+</style>
+<div id="cesiumContainer" class="fullSize"></div>
+<div id="loadingOverlay"><h1>Loading...</h1></div>
+<div id="toolbar">
+  <table>
+    <tbody>
+      <tr>
+        <td>Scale with Max Size</td>
+        <td>
+          <input type="checkbox" data-bind="checked: scaleWithMaximumSize" />
+        </td>
+      </tr>
+      <tr>
+        <td>Scale X</td>
+        <td>
+          <input
+            type="range"
+            min="5.0"
+            max="50.0"
+            step="1.0"
+            data-bind="value: scaleX, valueUpdate: 'input', enable: !scaleWithMaximumSize"
+          />
+          <input
+            type="text"
+            size="1"
+            data-bind="value: scaleX, enable: !scaleWithMaximumSize"
+          />
+        </td>
+      </tr>
+      <tr>
+        <td>Scale Y</td>
+        <td>
+          <input
+            type="range"
+            min="5.0"
+            max="50.0"
+            step="1.0"
+            data-bind="value: scaleY, valueUpdate: 'input', enable: !scaleWithMaximumSize"
+          />
+          <input
+            type="text"
+            size="1"
+            data-bind="value: scaleY, enable: !scaleWithMaximumSize"
+          />
+        </td>
+      </tr>
+      <tr>
+        <td>Maximum Size X</td>
+        <td>
+          <input
+            type="range"
+            min="5.0"
+            max="50.0"
+            step="1.0"
+            data-bind="value: maximumSizeX, valueUpdate: 'input'"
+          />
+          <input type="text" size="1" data-bind="value: maximumSizeX" />
+        </td>
+      </tr>
+      <tr>
+        <td>Maximum Size Y</td>
+        <td>
+          <input
+            type="range"
+            min="5.0"
+            max="50.0"
+            step="1.0"
+            data-bind="value: maximumSizeY, valueUpdate: 'input'"
+          />
+          <input type="text" size="1" data-bind="value: maximumSizeY" />
+        </td>
+      </tr>
+      <tr>
+        <td>Maximum Size Z</td>
+        <td>
+          <input
+            type="range"
+            min="5.0"
+            max="50.0"
+            step="1.0"
+            data-bind="value: maximumSizeZ, valueUpdate: 'input'"
+          />
+          <input type="text" size="1" data-bind="value: maximumSizeZ" />
+        </td>
+      </tr>
+      <tr>
+        <td>Render Slice</td>
+        <td>
+          <input type="checkbox" data-bind="checked: renderSlice" />
+        </td>
+      </tr>
+      <tr>
+        <td>Slice</td>
+        <td>
+          <input
+            type="range"
+            min="0.0"
+            max="1.0"
+            step="0.01"
+            data-bind="value: slice, valueUpdate: 'input', enable: renderSlice"
+          />
+          <input
+            type="text"
+            size="1"
+            data-bind="value: slice, enable: renderSlice"
+          />
+        </td>
+      </tr>
+      <tr>
+        <td>Color</td>
+        <td><select data-bind="options: colors, value: color"></select></td>
+      </tr>
+      <tr>
+        <td>Brightness</td>
+        <td>
+          <input
+            type="range"
+            min="0.0"
+            max="1.0"
+            step="0.01"
+            data-bind="value: brightness, valueUpdate: 'input'"
+          />
+          <input type="text" size="1" data-bind="value: brightness" />
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+## 脚本
+
+```js
+import * as Cesium from "cesium";
+
+const viewer = new Cesium.Viewer("cesiumContainer");
+const scene = viewer.scene;
+const position = Cesium.Cartesian3.fromDegrees(-123.0744619, 44.0503706, 50);
+
+function getColor(colorName) {
+  return Cesium.Color[colorName.toUpperCase()];
+}
+// These noise parameters are set to default, but can be changed
+// to produce different cloud results. However, the noise is precomputed,
+// so this cannot be changed dynamically.
+const clouds = scene.primitives.add(
+  new Cesium.CloudCollection({
+    noiseDetail: 16.0,
+    noiseOffset: Cesium.Cartesian3.ZERO,
+  }),
+);
+
+const cloudParameters = {
+  scaleWithMaximumSize: true,
+  scaleX: 25,
+  scaleY: 12,
+  maximumSizeX: 25,
+  maximumSizeY: 12,
+  maximumSizeZ: 15,
+  renderSlice: true, // if false, renders the entire surface of the ellipsoid
+  slice: 0.36,
+  brightness: 1.0,
+  color: "White",
+  colors: ["White", "Red", "Green", "Blue", "Yellow", "Gray"],
+};
+
+const cloud = clouds.add({
+  position: position,
+  scale: new Cesium.Cartesian2(cloudParameters.scaleX, cloudParameters.scaleY),
+  maximumSize: new Cesium.Cartesian3(
+    cloudParameters.maximumSizeX,
+    cloudParameters.maximumSizeY,
+    cloudParameters.maximumSizeZ,
+  ),
+  color: getColor(cloudParameters.color),
+  slice: cloudParameters.renderSlice ? cloudParameters.slice : -1.0,
+  brightness: cloudParameters.brightness,
+});
+
+Cesium.knockout.track(cloudParameters);
+const toolbar = document.getElementById("toolbar");
+Cesium.knockout.applyBindings(cloudParameters, toolbar);
+
+Cesium.knockout
+  .getObservable(cloudParameters, "scaleWithMaximumSize")
+  .subscribe(function (newValue) {
+    if (Boolean(newValue)) {
+      cloudParameters.scaleX = cloudParameters.maximumSizeX;
+      cloudParameters.scaleY = cloudParameters.maximumSizeY;
+    }
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "scaleX")
+  .subscribe(function (newValue) {
+    const value = Number(newValue);
+    cloud.scale = new Cesium.Cartesian2(value, cloud.scale.y);
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "scaleY")
+  .subscribe(function (newValue) {
+    const value = Number(newValue);
+    cloud.scale = new Cesium.Cartesian2(cloud.scale.x, value);
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "maximumSizeX")
+  .subscribe(function (newValue) {
+    const value = Number(newValue);
+    cloud.maximumSize = new Cesium.Cartesian3(
+      value,
+      cloud.maximumSize.y,
+      cloud.maximumSize.z,
+    );
+    if (cloudParameters.scaleWithMaximumSize) {
+      cloud.scale = new Cesium.Cartesian2(value, cloud.scale.y);
+    }
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "maximumSizeY")
+  .subscribe(function (newValue) {
+    const value = Number(newValue);
+    cloud.maximumSize = new Cesium.Cartesian3(
+      cloud.maximumSize.x,
+      value,
+      cloud.maximumSize.z,
+    );
+    if (cloudParameters.scaleWithMaximumSize) {
+      cloud.scale = new Cesium.Cartesian2(cloud.scale.x, value);
+    }
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "maximumSizeZ")
+  .subscribe(function (newValue) {
+    const value = Number(newValue);
+    cloud.maximumSize = new Cesium.Cartesian3(
+      cloud.maximumSize.x,
+      cloud.maximumSize.y,
+      value,
+    );
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "renderSlice")
+  .subscribe(function (newValue) {
+    if (Boolean(newValue)) {
+      cloud.slice = Number(cloudParameters.slice);
+    } else {
+      cloud.slice = -1.0;
+    }
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "slice")
+  .subscribe(function (newValue) {
+    cloud.slice = Number(newValue);
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "color")
+  .subscribe(function (newValue) {
+    cloud.color = getColor(newValue);
+  });
+
+Cesium.knockout
+  .getObservable(cloudParameters, "brightness")
+  .subscribe(function (newValue) {
+    cloud.brightness = Number(newValue);
+  });
+
+viewer.camera.lookAt(position, new Cesium.Cartesian3(30, 30, -10));
+```

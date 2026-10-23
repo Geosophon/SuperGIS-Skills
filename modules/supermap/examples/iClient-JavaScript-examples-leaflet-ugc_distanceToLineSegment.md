@@ -1,0 +1,113 @@
+# iClient-JavaScript/examples/leaflet/ugc_distanceToLineSegment.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/leaflet/ugc_distanceToLineSegment.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入
+* UGCWasm (https://iclient.supermap.io/web/libs/ugcwasm/1.0.1/UGCWasmAll.js)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title data-i18n="resources.title_ugcDistanceToLine"></title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #fff;
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        top: 0;
+      }
+      #toolbar {
+        position: absolute;
+        top: 50px;
+        right: 10px;
+        width: 280px;
+        text-align: center;
+        z-index: 10000;
+        border-radius: 4px;
+      }
+      .leaflet-popup-content {
+        width: 240px;
+        font-size: 16px !important;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div id="toolbar" class="panel panel-primary">
+      <div class="panel-heading">
+        <h5 class="panel-title text-center">计算点到线段的距离</h5>
+      </div>
+      <div class="panel-body content">
+        <input type="button" class="btn btn-default" value="计算" onclick="search()" />&nbsp;
+        <input type="button" class="btn btn-default" value="移除" onclick="clearPopup()" />
+      </div>
+    </div>
+    <div id="map" style="width: 100%; height: 100%"></div>
+    <script type="text/javascript" include="bootstrap-css" src="../js/include-web.js"></script>
+    <script type="text/javascript" include="ugcwasm" src="../../dist/leaflet/include-leaflet.js"></script>
+    <script>
+      var map, popup, marker, line;
+      var map, bufferLayer;
+      var host = window.isLocal ? window.server : 'https://iserver.supermap.io';
+      var url = host + '/iserver/services/map-world/rest/maps/World';
+      L.supermap
+        .initMap(url, {
+          mapOptions: {
+            center: [30, 120],
+            zoom: 6
+          }
+        })
+        .then((res) => {
+          map = res.map;
+          addFeatures();
+        });
+
+      function addFeatures() {
+        marker = L.marker([25, 123]).addTo(map);
+        line = {
+          type: 'Feature',
+          geometry: {
+            type: 'LineString',
+            coordinates: [
+              [120, 30],
+              [125, 30]
+            ]
+          }
+        };
+        L.geoJSON(line, {
+          style: function () {
+            return {
+              weight: 3,
+              color: 'blue'
+            };
+          }
+        }).addTo(map);
+      }
+
+      function search() {
+        clearPopup();
+        var geometryAnalysis = new L.supermap.GeometryAnalysis();
+        var distance;
+        distance = geometryAnalysis.distanceToLineSegment(123, 25, 120, 30, 125, 30, 'DEGREE', 'KILOMETER');
+        marker.bindPopup('距离为: ' + distance + '千米').openPopup();
+      }
+      function clearPopup() {
+        marker && marker.closePopup();
+      }
+    </script>
+  </body>
+</html>
+```

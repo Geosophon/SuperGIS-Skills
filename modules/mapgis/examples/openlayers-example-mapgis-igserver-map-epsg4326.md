@@ -1,0 +1,48 @@
+# openlayers/example/mapgis-igserver/map/epsg4326.htm
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/MapGIS/WebClient-Samples/public/static/modules/openlayers/example/mapgis-igserver/map/epsg4326.htm`
+
+## 页面
+
+```html
+﻿<!DOCTYPE HTML PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+    <title>矢量地图文档显示</title>
+    <!--引入当前页面样式表-->
+    <link href="./style.css" rel="stylesheet" type="text/css"/>
+    <script src="./static/libs/include-openlayers-local.js"></script>
+    <script type="text/javascript">
+        //定义地图文档图层和地图
+        var mapDocLayer, map;
+
+        /** 初始化地图显示*/
+        function init() {
+            //初始化地图容器
+            map = new ol.Map({
+                target: "mapCon",
+                view: new ol.View({
+                    center: [(108.34341 + 116.150939561213) / 2, (29.0125822276524 + 33.2932017737021) / 2],
+                    zoom: 6,
+                    projection: "EPSG:4326"
+                })
+            });
+            var { protocol, ip, port } = window.webclient;
+            //初始化地图文档图层对象
+            mapDocLayer = new Zondy.Map.MapDocTileLayer("MapGIS IGS MapDocLayer", "Hubei4326", {
+                ip: `${ip}`,
+                port: `${port}`
+            });
+            //将地图文档图层加载到地图中
+            map.addLayer(mapDocLayer);
+        }
+    </script>
+</head>
+<body onload="init()">
+<div id="mapCon" style="width: 100%; height: 95%; position: absolute;">
+</div>
+</body>
+</html>
+```

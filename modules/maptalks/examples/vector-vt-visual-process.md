@@ -1,0 +1,107 @@
+# vector/vt-visual/process
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/maptalks-examples/public/codes/vector/vt-visual/process/index.html`
+
+## 页面
+
+```html
+<script type="text/javascript" src="/lib/mt.gui.min.js"></script>
+
+<div id="map" class="container"></div>
+```
+
+## 脚本
+
+```js
+const map = new maptalks.Map("map", {
+  center: [-74.01, 40.704],
+  zoom: 16.3,
+  bearing: 24,
+  pitch: 48.8,
+  lights: {
+    directional: {
+      direction: [0.5, 0, -1],
+      color: [1, 1, 1]
+    },
+    ambient: {
+      resource: {
+        url: {
+          front: "{res}/hdr/923/front.jpg",
+          back: "{res}/hdr/923/back.jpg",
+          left: "{res}/hdr/923/left.jpg",
+          right: "{res}/hdr/923/right.jpg",
+          top: "{res}/hdr/923/top.jpg",
+          bottom: "{res}/hdr/923/bottom.jpg"
+        }
+      },
+      exposure: 0.787
+    }
+  }
+});
+
+const vtLayer = new maptalks.VectorTileLayer("vt", {
+  urlTemplate: "http://tile.maptalks.com/test/planet-single/{z}/{x}/{y}.mvt",
+  style: "{res}/styles/road.json"
+});
+
+/**start**/
+const sceneConfig = {
+  environment: {
+    enable: true,
+    mode: 1,
+    level: 0,
+    brightness: 0.489
+  },
+  shadow: {
+    type: "esm",
+    enable: true,
+    quality: "high",
+    opacity: 0.5,
+    color: [0, 0, 0],
+    blurOffset: 1
+  },
+  postProcess: {
+    enable: true,
+    antialias: {
+      enable: true
+    }
+  },
+  ground: {
+    enable: true,
+    renderPlugin: {
+      type: "fill"
+    },
+    symbol: {
+      polygonFill: [0.803921568627451, 0.803921568627451, 0.803921568627451, 1],
+      polygonOpacity: 1
+    }
+  }
+};
+
+const groupGLLayer = new maptalks.GroupGLLayer("gl", [vtLayer], {
+  sceneConfig
+}).addTo(map);
+
+const mapPostProcess = {
+  enable: true,
+  vignette: {
+    enable: false
+  }
+};
+
+const gui = new mt.GUI();
+
+gui
+  .add({
+    type: "checkbox",
+    label: "暗角",
+    value: false
+  })
+  .onChange((value) => {
+    mapPostProcess.vignette.enable = value;
+    map.setPostProcessConfig(mapPostProcess);
+  });
+/**end**/
+```

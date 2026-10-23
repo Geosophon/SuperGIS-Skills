@@ -1,0 +1,125 @@
+# OrientedImageryLayer in SceneView
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`https://developers.arcgis.com/javascript/latest/sample-code/layers-orientedimagerylayer-sceneview/`
+
+## html
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <title>OrientedImageryLayer in SceneView | Sample | ArcGIS Maps SDK for JavaScript</title>
+
+
+    <link rel="stylesheet" href="https://js.arcgis.com/5.1/esri/themes/light/main.css" />
+    <!-- Load the ArcGIS Maps SDK for JavaScript from CDN -->
+    <script type="module" src="https://js.arcgis.com/5.1/"></script>
+
+
+    <style>
+      html,
+      body,
+      #viewDiv {
+        height: 100%;
+        margin: 0;
+      }
+
+
+      #oi-container {
+        top: 8px;
+        right: 8px;
+        position: absolute;
+        height: 80%;
+        width: 30%;
+      }
+    </style>
+
+
+    <script type="module">
+      const [SceneView, WebScene, OrientedImageryViewer, OrientedImageryLayer, Popup] = await $arcgis.import([
+        "@arcgis/core/views/SceneView.js",
+        "@arcgis/core/WebScene.js",
+        "@arcgis/core/widgets/OrientedImageryViewer.js",
+        "@arcgis/core/layers/OrientedImageryLayer.js",
+        "@arcgis/core/widgets/Popup.js",
+      ]);
+
+
+
+
+      // create an instance of the webscene in sceneview
+      const scene = new WebScene({
+        portalItem: {
+          id: "aa1c036445824e06a2d1b0e12e02a924",
+        },
+      });
+
+
+      const view = new SceneView({
+        map: scene,
+        spatialReference: {
+          wkid: 102100,
+          latestWkid: 3857,
+        },
+        container: "viewDiv",
+      });
+
+
+
+
+
+
+      // create a new instance of the oriented imagery viewer widget
+      const orientedImageryViewer = new OrientedImageryViewer({
+        view,
+        disabled: false,
+        container: "oi-container",
+      });
+
+
+
+
+
+
+      // create an instance of an oriented imagery layer and add it to scene
+      const layer = new OrientedImageryLayer({
+        portalItem: {
+          id: "c8a4aeb77b114579a44bb7eab9a86cde",
+        },
+      });
+      scene.layers.add(layer);
+
+
+      // zoom to the full extent of the layer when layer is loaded
+      // set the oriented imagery layer to be used with an oriented imagery viewer
+      view.whenLayerView(layer).then(() => {
+        view.goTo(layer.fullExtent);
+        orientedImageryViewer.layer = layer;
+      });
+
+
+
+
+      // set the popup to be docked in the top-left corner
+      view.popup = new Popup({
+        dockEnabled: true,
+        dockOptions: {
+          position: "top-left",
+          breakpoint: false,
+        },
+      });
+    </script>
+  </head>
+
+
+  <body>
+    <div id="viewDiv"></div>
+    <div id="oi-container"></div>
+  </body>
+</html>
+```
+

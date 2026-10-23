@@ -1,0 +1,95 @@
+# iClient-JavaScript/examples/component/components_attributes_vue.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/component/components_attributes_vue.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入 
+* vue-iclient (https://github.com/SuperMap/vue-iclient)
+* mapbox-gl-enhance (https://iclient.supermap.io/web/libs/mapbox-gl-js-enhance/1.12.1-13/mapbox-gl-enhance.js)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+    <head>
+        <meta charset="UTF-8" />
+        <title data-i18n="resources.title_attributes_Vue"></title>
+        <script type="text/javascript" include="vue" src="../js/include-web.js"></script>
+        <script include="iclient-mapboxgl-vue,mapbox-gl-enhance" src="../../dist/mapboxgl/include-mapboxgl.js"></script>
+        <style>
+            #main {
+                margin: 0 auto;
+                width: 100%;
+                height: 100%;
+            }
+            .sm-component-table-fixed {
+               width: 100% !important;
+            }
+        </style>
+    </head>
+
+    <body style="margin: 0; overflow: hidden; background: #fff; width: 100%; height: 100%; position: absolute; top: 0">
+        <div id="main">
+            <sm-web-map style="height: 500px" server-url="https://www.supermapol.com/" map-id="505367620"></sm-web-map>
+            <div style="position: relative; height: 500px; width: 100%">
+                <sm-attributes :table="table" layer-name="全国671个气象站观测数据" :field-configs="fieldConfigs"></sm-attributes>
+            </div>
+        </div>
+
+        <script>
+            new Vue({
+                el: '#main',
+                data() {
+                    return {
+                        fieldConfigs: [
+                            { value: '平均最低气温_Num', visible: false },
+                            { value: 'SmID', visible: false },
+                            {
+                                value: '站台',
+                                visible: true,
+                                filters: [
+                                    { text: '塔城', value: '塔城' },
+                                    { text: '大同', value: '大同' },
+                                    { text: '石家庄', value: '石家庄' }
+                                ],
+                                onFilter: (value, record) => record['站台'].indexOf(value) === 0
+                            },
+                            {
+                                value: '省份',
+                                visible: true,
+                                onFilter: (value, record) => record['省份'].indexOf(value) === 0,
+                                scopedSlots: {
+                                    filterDropdown: 'filterDropdown',
+                                    filterIcon: 'filterIcon',
+                                    customRender: 'customRender'
+                                }
+                            },
+                            { value: '海拔', visible: false },
+                            { value: '最高气温_Num', visible: false },
+                            { value: '最高气温', visible: false },
+                            { value: '最高七天气温_Num', visible: false },
+                            { value: '最热七天气温', visible: true, defaultSortOrder: 'descend' },
+                            { value: '最低气温_Num', visible: false },
+                            { value: '最低气温', visible: false },
+                            { value: '年均降雨_Num', visible: false },
+                            { value: 'lon', visible: true, title: '经度', width: 250 },
+                            { value: 'lat', visible: true, title: '纬度', width: 250 }
+                        ],
+                        table: {
+                          pagination: {
+                            pageSize: 6
+                          }
+                        }
+                    };
+                }
+            });
+        </script>
+    </body>
+</html>
+```

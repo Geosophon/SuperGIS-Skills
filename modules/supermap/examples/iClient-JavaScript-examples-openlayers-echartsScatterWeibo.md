@@ -1,0 +1,152 @@
+# iClient-JavaScript/examples/openlayers/echartsScatterWeibo.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/echartsScatterWeibo.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入
+* Echarts (https://github.com/apache/echarts) 
+* ol3Echarts (https://github.com/sakitam-fdd/ol3Echarts)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_scatterWeibo"></title>
+    <script type="text/javascript" include="jquery" src="../js/include-web.js"></script>
+    <script type="text/javascript" include="echarts,ol3-echarts" src="../../dist/ol/include-ol.js"></script>
+    <style>
+      .ol-overlaycontainer-stopevent{
+        height: 0% !important;
+      }
+
+      .ol-overlaycontainer {
+          pointer-events: auto !important;
+      }
+    </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript">
+    var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+    var map, option, url = host + "/iserver/services/map-china/rest/maps/ChinaDark";
+    var map = new ol.Map({
+        target: 'map',
+        // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+        controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+            .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+        view: new ol.View({
+            center: [104, 36],
+            zoom: 5,
+            projection: 'EPSG:4326',
+            multiWorld: true
+        }),
+        layers: [new ol.layer.Tile({
+            source: new ol.source.TileSuperMapRest({
+                url: url,
+                prjCoordSys: {"epsgCode": 4326}
+            }),
+            projection: 'EPSG:4326'
+        })]
+    });
+    var echartslayer = new EChartsLayer(null, {
+        hideOnMoving: true,
+        hideOnZooming: true
+    });
+    echartslayer.appendTo(map);
+    $.get('../data/weibo.json', function (weiboData) {
+        weiboData = weiboData.map(function (serieData, idx) {
+            var px = serieData[0] / 1000;
+            var py = serieData[1] / 1000;
+            var res = [
+                [px, py]
+            ];
+
+            for (var i = 2; i < serieData.length; i += 2) {
+                var dx = serieData[i] / 1000;
+                var dy = serieData[i + 1] / 1000;
+                var x = px + dx;
+                var y = py + dy;
+                res.push([x.toFixed(2), y.toFixed(2), 1]);
+
+                px = x;
+                py = y;
+            }
+            return res;
+        });
+
+        option = {
+            title: {
+                text: resources.text_weiboChina,
+                subtext: 'Data From ThinkGIS',
+                sublink: 'http://www.thinkgis.cn/public/sina',
+                left: 'center',
+                top: 'top',
+                textStyle: {
+                    color: '#fff'
+                }
+            },
+            tooltip: {},
+            legend: {
+                left: 'left',
+                top: 'bottom',
+                data: ['强', '中', '弱'],
+                textStyle: {
+                    color: '#ccc'
+                }
+            },
+            series: [{
+                name: '弱',
+                type: 'scatter',
+                coordinateSystem: 'geo',
+                symbolSize: 1,
+                large: true,
+                itemStyle: {
+                    normal: {
+                        shadowBlur: 2,
+                        shadowColor: 'rgba(37, 140, 249, 0.8)',
+                        color: 'rgba(37, 140, 249, 0.8)'
+                    }
+                },
+                data: weiboData[0]
+            }, {
+                name: '中',
+                type: 'scatter',
+                symbolSize: 1,
+                large: true,
+                itemStyle: {
+                    normal: {
+                        shadowBlur: 2,
+                        shadowColor: 'rgba(14, 241, 242, 0.8)',
+                        color: 'rgba(14, 241, 242, 0.8)'
+                    }
+                },
+                data: weiboData[1]
+            }, {
+                name: '强',
+                type: 'scatter',
+                symbolSize: 1,
+                large: true,
+                itemStyle: {
+                    normal: {
+                        shadowBlur: 2,
+                        shadowColor: 'rgba(255, 255, 255, 0.8)',
+                        color: 'rgba(255, 255, 255, 0.8)'
+                    }
+                },
+                data: weiboData[2]
+            }]
+        };
+        echartslayer.setChartOptions(option);
+    });
+</script>
+</body>
+</html>
+```

@@ -1,0 +1,230 @@
+# iClient-JavaScript/examples/openlayers/onlineSecurity.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/openlayers/onlineSecurity.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_onlineSecurity"></title>
+    <script type="text/javascript" src="../../dist/ol/include-ol.js"></script>
+    <style>
+        .panel {
+            margin-bottom: 0;
+        }
+    </style>
+</head>
+<body style=" margin: 0;overflow: auto;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div class="container">
+    <div class="page-header">
+        <h4 data-i18n="resources.title_onlineSecurity"></h4>
+    </div>
+    <div class="row">
+        <table class="table table-bordered col-md-8">
+            <thead>
+            <tr>
+                <th class="text-center" data-i18n="resources.text_function"></th>
+                <th class="text-center" data-i18n="resources.text_instance"></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td class="text-center text-success" data-i18n="resources.text_login"></td>
+                <td>
+                    <div class="col-md-12 text-center">
+                        <a class="btn btn-success" onclick="loginOnline()" data-i18n="resources.text_login"></a>
+                    </div>
+                </td>
+            </tr>
+
+            <!-- 注册key -->
+            <tr>
+                <td class="text-center text-success" data-i18n="resources.text_keyAuthorizedService"></td>
+                <td>
+                    <div class="col-md-12">
+                        <div class="panel panel-default">
+                            <div class="panel-body">
+                                <form class="form-horizontal">
+                                    <fieldset>
+                                        <div class="form-group">
+                                            <label for="serviceUrl_online" class="col-md-2 control-label"
+                                                   data-i18n="resources.text_serviceAddress"></label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control" id="serviceUrl_online">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="key_online" class="col-md-2 control-label">key</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control" id="key_online">
+                                            </div>
+                                        </div>
+
+                                        <div class="col-md-12 text-center">
+                                            <a class="btn btn-success" onclick="registerOnlineKeyAndRequestService()"
+                                               data-i18n="resources.text_accessing"></a>
+                                        </div>
+                                    </fieldset>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            <!-- 出图 -->
+            <tr>
+                <td class="text-center text-success" data-i18n="resources.text_keyAuthorizedGetMap"></td>
+                <td>
+                    <div class="col-md-12">
+                        <div class="panel panel-default">
+                            <div class="panel-body">
+                                <form class="form-horizontal">
+                                    <fieldset>
+                                        <div class="form-group">
+                                            <label for="serviceUrlMap_online" class="col-md-2 control-label"
+                                                   data-i18n="resources.text_serviceAddress"></label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control" id="serviceUrlMap_online">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="mapKey_online" class="col-md-2 control-label">key</label>
+                                            <div class="col-md-8">
+                                                <input type="text" class="form-control" id="mapKey_online">
+                                            </div>
+                                        </div>
+                                        <div class="form-group">
+                                            <div class="col-md-12  text-center">
+                                                <a class="btn btn-success" onclick="showMapWithOnlineKey()"
+                                                   data-i18n="resources.text_getMap"></a>
+                                            </div>
+                                        </div>
+                                    </fieldset>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="3">
+                    <div class="row">
+                        <div class="col-md-12  text-center" id="map_container">
+                        </div>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+<script type="text/javascript" include="bootstrap,jquery,widgets.alert" src="../js/include-web.js"></script>
+<script>
+
+    //若示例与SuperMap Online不在同一域下，欲查看示例效果请打开该句注释
+    //SuperMap.Support.cors = false;
+    $(document).ready(function () {
+        $("#serviceUrl_online").val("https://www.supermapol.com/proxy/u8ln9hj3/iserver/services/map-world/rest/maps/World");
+        $('#key_online').val("6hAJDddxt9Xv4s3j8bauH61K");
+        $("#serviceUrlMap_online").val("https://www.supermapol.com/proxy/u8ln9hj3/iserver/services/map-world/rest/maps/World");
+        $('#mapKey_online').val("6hAJDddxt9Xv4s3j8bauH61K");
+
+    });
+
+    /*登录*/
+    function loginOnline() {
+        var href = window.location.href;
+        ol.supermap.SecurityManager.loginOnline(href, true);
+    }
+
+    /*登录 end*/
+
+
+    /*注册key*/
+    function requestOnlineKeyService() {
+        var serviceUrl = getOnlineServiceUrl();
+        if (!checkUrl(serviceUrl)) {
+            return;
+        }
+        new ol.supermap.MapService(serviceUrl, {
+            serverType: ol.supermap.ServerType.ONLINE
+        }).getMapInfo(function (json) {
+            if (json.error) {
+                widgets.alert.showAlert(JSON.stringify(json.error), false, 700);
+            } else {
+                widgets.alert.showAlert(JSON.stringify(json.result), true, 700);
+            }
+        });
+    }
+
+    function registerOnlineKeyAndRequestService() {
+        var key = $('#key_online').val();
+        var serviceUrl = getOnlineServiceUrl();
+        if (!checkUrl(serviceUrl)) {
+            return;
+        }
+        ol.supermap.SecurityManager.destroyKey(serviceUrl);
+        ol.supermap.SecurityManager.registerKey(serviceUrl, key);
+        requestOnlineKeyService();
+    }
+
+    function getOnlineServiceUrl() {
+        return $("#serviceUrl_online").val();
+    }
+
+    /*注册key end*/
+
+    /*出图*/
+    function showMapWithOnlineKey() {
+        var key = $('#mapKey_online').val();
+        var mapUrl = $('#serviceUrlMap_online').val();
+        if (!checkUrl(mapUrl)) {
+            return;
+        }
+        ol.supermap.SecurityManager.registerKey(mapUrl, key);
+
+        $('#map_container')[0].innerHTML =  `<div class="col-md-12" id="online_map" style=" height: 300px;"></div>`;
+        var map = new ol.Map({
+            target: 'online_map',
+            // ol v7版本用法为ol.control.defaults.defaults； v6版本以下用法为ol.control.defaults
+            controls: ol.control.defaults.defaults({attributionOptions: {collapsed: false}})
+                .extend([new ol.supermap.control.Logo({ link: "https://iclient.supermap.io" })]),
+            view: new ol.View({
+                center: [0, 0],
+                maxZoom: 18,
+                zoom: 2,
+                projection: 'EPSG:4326'
+            }),
+        });
+        var layer = new ol.layer.Tile({
+            source: new ol.source.TileSuperMapRest({
+                serverType: ol.supermap.ServerType.ONLINE,
+                url: mapUrl
+            }),
+            projection: 'EPSG:4326'
+        });
+        map.addLayer(layer);
+    }
+
+    /*出图 end*/
+
+
+    function checkUrl(url) {
+        if (url === "") {
+            widgets.alert.showAlert(resources.msg_fillInURL, false);
+            return false;
+        }
+        return true;
+    }
+</script>
+</body>
+</html>
+```

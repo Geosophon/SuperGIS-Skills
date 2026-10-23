@@ -1,0 +1,199 @@
+# iClient-JavaScript/examples/leaflet/echartsLineMarker.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/leaflet/echartsLineMarker.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入
+* Echarts (https://github.com/apache/echarts)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_GraphLine"></title>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript" src="../js/include-web.js"></script>
+<script type="text/javascript" include="echarts" src="../../dist/leaflet/include-leaflet.js"></script>
+<script type="text/javascript">
+    var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+    var map, resultLayer, url = host + "/iserver/services/map-world/rest/maps/世界地图_Gray";
+    var url2 = host + "/iserver/services/map-china/rest/maps/China";
+    map = L.map('map', {
+        crs: L.CRS.EPSG4326,
+        center: [31.6, 105.2],
+        maxZoom: 18,
+        zoomControl: false,
+        zoom: 5
+    });
+    new L.supermap.TiledMapLayer(url, {zoomControl: false}).addTo(map);
+    var option = {
+        title: {
+            subtext: resources.text_fictitiou
+        },
+        tooltip: {
+            trigger: 'axis'
+        },
+        legend: {
+            //data:["最高气温"]
+            data:[resources.text_maxTemperature,resources.text_minTemperature]
+        },
+        toolbox: {
+            show: true,
+            feature: {
+                dataZoom: {
+                    yAxisIndex: 'none'
+                },
+                magicType: {type: ['line', 'bar']},
+                restore: {},
+                saveAsImage: {}
+            }
+        },
+        xAxis: {
+            type: 'category',
+            boundaryGap: false,
+            data: [resources.text_monday,resources.text_tuesday,resources.text_wednesday,resources.text_thursday,resources.text_friday,resources.text_saturday,resources.text_sunday]
+        },
+        yAxis: {
+            type: 'value',
+            axisLabel: {
+                formatter: '{value} °C'
+            }
+        },
+        series: [
+            {
+                name: resources.text_maxTemperature,
+                type: 'line',
+                data: [11, 11, 15, 13, 12, 13, 10],
+                markPoint: {
+                    data: [
+                        {type: 'max', name:resources.text_max},
+                        {type: 'min', name:resources.text_min}
+                    ]
+                },
+                markLine: {
+                    data: [
+                        {type: 'average', name:resources.text_averageValue},
+                        [{
+                            symbol: 'none',
+                            x: '90%',
+                            yAxis: 'max'
+                        }, {
+                            symbol: 'circle',
+                            label: {
+                                normal: {
+                                    position: 'start',
+                                    formatter:resources.text_max
+                                }
+                            },
+                            type: 'max',
+                            name: resources.text_maxHighDot
+                        }]
+                    ]
+                }
+            },
+            {
+                name:resources.text_minTemperature,
+                type: 'line',
+                data: [1, -2, 2, 5, 3, 2, 0],
+                markPoint: {
+                    data: [
+                        {type: 'max', name:resources.text_max},
+                        {type: 'min', name:resources.text_min}
+                    ]
+                },
+                markLine: {
+                    data: [
+                        {type: 'average', name:resources.text_averageValue},
+                        [{
+                            symbol: 'none',
+                            x: '90%',
+                            yAxis: 'min'
+                        }, {
+                            symbol: 'circle',
+                            label: {
+                                normal: {
+                                    position: 'start',
+                                    formatter: resources.text_min
+                                }
+                            },
+                            type: 'min',
+                            name: resources.text_minLowDot
+                        }]
+                    ]
+                }
+            }
+        ]
+    };
+    var div = L.DomUtil.create('div');
+    var chart = echarts.init(div, '', {
+        width: 600,
+        height: 400
+    });
+    chart.setOption(option);
+    query();
+
+    function query() {
+        clearLayer();
+        var param = new L.supermap.QueryBySQLParameters({
+            queryParams: [{
+                name: "ProvinceCapital_P@China",
+                attributeFilter: "1 = 1"
+            }, {
+                name: "Capital_P@China",
+                attributeFilter: "1 = 1"
+            }]
+        });
+
+        new L.supermap
+                .QueryService(url2)
+                .queryBySQL(param).then(function (serviceResult) {
+                    serviceResult.result.recordsets.map(function (record) {
+                        resultLayer = L.geoJSON(record.features, {
+                            coordsToLatLng: function (coords) {
+                                var latlng = L.CRS.EPSG3857.unproject(L.point(coords[0], coords[1]));
+                                latlng.alt = coords[2];
+                                return latlng;
+                            }
+                        }).bindPopup(function (layer) {
+                            var city = layer.feature.properties.NAME;
+                            chart.setOption({
+                                title: {
+                                    text: city+resources.text_nextWeekTemperature,
+                                },
+                                series: [
+                                    {
+                                        name: resources.text_maxTemperature,
+                                        data: [10 + Math.ceil(Math.random() * 10), 10 + Math.ceil(Math.random() * 10), 10 + Math.ceil(Math.random() * 10), 10 + Math.ceil(Math.random() * 10), 10 + Math.ceil(Math.random() * 10), 10 + Math.ceil(Math.random() * 10), 10 + Math.ceil(Math.random() * 10)],
+                                    },
+                                    {
+                                        name:resources.text_minTemperature,
+                                        data: [8 - Math.ceil(Math.random() * 10), 8 - Math.ceil(Math.random() * 10), 8 - Math.ceil(Math.random() * 10), 8 - Math.ceil(Math.random() * 10), 8 - Math.ceil(Math.random() * 10), 8 - Math.ceil(Math.random() * 10), 8 - Math.ceil(Math.random() * 10)],
+
+                                    }
+                                ]
+                            });
+                            return chart.getDom();
+                        }, {maxWidth: 700}).addTo(map);
+                    })
+                });
+    }
+
+    function clearLayer() {
+        if (resultLayer) {
+            resultLayer.removeFrom(map);
+        }
+    }
+</script>
+</body>
+</html>
+```

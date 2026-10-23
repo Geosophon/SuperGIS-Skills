@@ -1,0 +1,64 @@
+# iClient-JavaScript/examples/leaflet/12_heatMap.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/leaflet/12_heatMap.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!--********************************************************************
+* 该示例需要引入
+* leaflet.heat (https://github.com/Leaflet/Leaflet.heat)
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_heatMap"></title>
+    <script type="text/javascript" include="randomcolor" src="../js/include-web.js"></script>
+    <style>
+        #heatNumbers, #heatRadius {
+            width: 50px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+<div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+<script type="text/javascript" include="leaflet.heat" src="../../dist/leaflet/include-leaflet.js"></script>
+<script type="text/javascript">
+    var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+    var map, resultLayer,
+        url = host + "/iserver/services/map-china/rest/maps/China";
+    map = L.map('map', {
+        preferCanvas: true,
+        center: [39.89, 116.35],
+        maxZoom: 18,
+        zoom: 11
+    });
+    new L.supermap.TiledMapLayer(url).addTo(map);
+    loadHeatMap();
+
+    function loadHeatMap() {
+        var heatNumbers = 150, heatRadius = 30;
+        var num = parseInt(heatNumbers);
+        num = (num > 0) ? num : 0;
+        var radius = parseInt(heatRadius);
+        radius = (radius > 0) ? radius : 0;
+        var heatPoints = [];
+        for (var i = 0; i < num; i++) {
+            heatPoints[i] = [Math.random() * 0.28 + 39.78, Math.random() * 0.5 + 116.12, Math.random() * 80];
+        }
+        resultLayer = L.heatLayer(heatPoints, {
+            radius: radius,
+            minOpacity: 0.5
+        }).addTo(map);
+    }
+</script>
+</body>
+</html>
+```

@@ -1,0 +1,120 @@
+# iClient-JavaScript/examples/leaflet/dataFlowService.html
+
+接到当前项目时，用项目里的地图容器替换示例中的容器，资源地址换成项目能访问的地址，密钥继续用占位符。离开页面时按该库的销毁方式移除地图、图层和监听。下面是这条官方案例的完整写法。
+
+出处：`refs/iClient-JavaScript/examples/leaflet/dataFlowService.html`
+
+## 页面
+
+```html
+<!--********************************************************************
+* Copyright© 2000 - 2026 SuperMap Software Co.Ltd. All rights reserved.
+*********************************************************************-->
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title data-i18n="resources.title_dataFlowService"></title>
+    <script type="text/javascript" src="../js/include-web.js"></script>
+</head>
+
+<body style=" margin: 0;overflow: hidden;background: #fff;width: 100%;height:100%;position: absolute;top: 0;">
+    <div id="map" style="margin:0 auto;width: 100%;height: 100%"></div>
+    <script type="text/javascript" src="../../dist/leaflet/include-leaflet.js"></script>
+    <script type="text/javascript">
+        var host = window.isLocal ? window.server : "https://iserver.supermap.io";
+        var map,
+            urlMap = host + "/iserver/services/map-china/rest/maps/China",
+            urlQuery = host + "/iserver/services/map-china/rest/maps/China_4326",
+            urlDataFlow = "wss://iclsvrws.supermap.io/iserver/services/dataflowTest/dataflow";
+        map = L.map('map', {
+            preferCanvas: true,
+            crs: L.CRS.EPSG3857,
+            center: [39.323798688605166,117.26359642356829],
+            maxZoom: 18,
+            zoom: 10
+        });
+        new L.supermap.TiledMapLayer(urlMap).addTo(map);
+
+        L.supermap.SecurityManager.registerToken(urlDataFlow, window.exampleToken);
+
+        var popup = L.popup({
+            offset: L.point(0, 0),
+            autoPan: true
+        });
+        //创建DataFlowLayer，创建DataFlowLayer订阅iServer dataflow服务并将结果加载到地图上
+        var dataFlowLayer = new L.supermap.DataFlowLayer(urlDataFlow, {
+            style: function (feature) {
+                return {
+                    fillColor: "red",
+                    fillOpacity: 1,
+                    radius: 6,
+                    weight: 0
+                };
+            }
+            //geometry:{coordinates:[[[116.381741960923,39.8765100055449],[116.414681699817,39.8765100055449],[116.414681699817,39.8415115329708],[116.381741960923, 39.8415115329708],[116.381741960923,39.8765100055449]]],type:"Polygon"},
+            //excludeField:["id"]
+        });
+        dataFlowLayer.on('dataupdated', function (result) {
+            var feature = result.data;
+            popup.setLatLng(L.GeoJSON.coordsToLatLng(feature.geometry.coordinates))
+                .setContent(feature.properties.time);
+            if (!popup.isOpen()) {
+                popup.addTo(map);
+            }
+        })
+        dataFlowLayer.addTo(map);
+
+
+        //模拟实时数据  start
+        //查询一个线数据，每两秒将一个点通过dataFlowService广播给iSevrer的dataflow服务
+        query();
+        var timer, featureResult, dataFlowBroadcast;
+
+        function query() {
+            var param = new L.supermap.QueryBySQLParameters({
+                queryParams: {
+                    name: "ProvincialRd_L@China#1",
+                    attributeFilter: "SMID = 2504"
+                }
+            });
+            new L.supermap
+                .QueryService(urlQuery)
+                .queryBySQL(param).then(function (serviceResult) {
+                    featureResult = serviceResult;
+                    dataFlowBroadcast = new L.supermap.DataFlowService(urlDataFlow).initBroadcast();
+                    dataFlowBroadcast.on('broadcastSocketConnected', function (e) {
+                        timer = window.setInterval("broadcast()", 2000);
+                    })
+                });
+        }
+
+        var count = 200;
+
+        function broadcast() {
+            if (count >= featureResult.result.recordsets[0].features.features[0].geometry.coordinates.length) {
+                window.clearInterval(timer);
+                return;
+            }
+            var point = featureResult.result.recordsets[0].features.features[0].geometry.coordinates[count];
+            var feature = {
+                geometry: {
+                    coordinates: [point[0], point[1]],
+                    type: "Point"
+                },
+                type: "Feature",
+                properties: {
+                    id: 1,
+                    time: new Date()
+                }
+            };
+            dataFlowBroadcast.broadcast(feature);
+            count += 3;
+        }
+        //模拟实时数据  end
+    </script>
+</body>
+
+</html>
+```
