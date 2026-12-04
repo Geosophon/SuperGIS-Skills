@@ -10,7 +10,7 @@
 
 地图与地理可视化的 Agent Skill。一份技能覆盖 21 个库、6262 条官方案例。对话里点名哪个库，代理就打开该库的索引，按对应示例写出完整代码。
 
-[项目首页](https://opencesium.github.io/SuperGIS-Skills/) · [github.com/OpenCesium/SuperGIS-Skills](https://github.com/OpenCesium/SuperGIS-Skills) · 开发者微信 `trampjwl`
+[项目首页](https://opencesium.github.io/SuperGIS-Skills/) · [github.com/OpenCesium/SuperGIS-Skills](https://github.com/OpenCesium/SuperGIS-Skills) 
 
 One skill for web maps. Name a library, and the agent writes that library’s official example in full.
 
